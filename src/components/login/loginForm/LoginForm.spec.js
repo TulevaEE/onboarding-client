@@ -104,7 +104,7 @@ describe('Login form', () => {
 
   describe('when time within maintenance window', () => {
     beforeEach(() => {
-      jest.setSystemTime(new Date('September 22, 2026 21:00:00'));
+      jest.setSystemTime(new Date('November 30, 2026 12:00:00'));
       component = shallow(<LoginForm {...{ translations: { translate: () => '' } }} />);
     });
 

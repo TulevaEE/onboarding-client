@@ -64,6 +64,7 @@
   "login.permission.note.url": "https://tuleva.ee/privaatsuspoliitika-ja-veebilehe-kasutustingimused/",
   "login.not.member": "You aren’t a member of Tuleva yet?",
   "login.apply.link": "Fill out a membership application",
+  "login.high_load": "Fetching data from Pensionikeskus is slower than usual right now, so logging in may take longer or fail. If it does, please try again in a while.",
   "login.epis_maintenance": "Accessing your pension account may not be possible right now due to scheduled maintenance at Pensionikeskus.",
   "login.remember.me": "Remember me",
   "login.allow.cookies": "Allow cookies for this site to log in.",

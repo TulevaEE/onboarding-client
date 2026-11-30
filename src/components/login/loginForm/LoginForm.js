@@ -55,8 +55,8 @@ export const LoginForm = ({
 
 const isMaintenanceWindow = () => {
   const currentTime = new Date();
-  const maintenanceStart = new Date('September 22, 2026 20:00:00');
-  const maintenanceEnd = new Date('September 22, 2026 22:00:00');
+  const maintenanceStart = new Date('November 30, 2026 00:00:00');
+  const maintenanceEnd = new Date('November 30, 2026 23:59:59');
   return currentTime >= maintenanceStart && currentTime <= maintenanceEnd;
 };
 
