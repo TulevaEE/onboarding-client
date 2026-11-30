@@ -25,6 +25,7 @@ jest.mock('@web-eid/web-eid-library', () => ({
 jest.mock('../common/api', () => ({
   authenticateWithIdCardWebEid: (...args: unknown[]) => mockAuthenticateWithIdCardWebEid(...args),
   getRememberedSmartIdAccount: () => Promise.resolve(null),
+  getServiceStatus: () => Promise.resolve({ epis: 'HEALTHY' }),
 }));
 
 const configOptions = { freeze: false, assign: false };

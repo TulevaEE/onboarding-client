@@ -707,3 +707,7 @@ export type ContactListingOwnerResponse = {
   id: number;
   status: string;
 };
+
+export type ServiceStatus = {
+  epis: 'HEALTHY' | 'DEGRADED';
+};
