@@ -3,15 +3,11 @@ import { shallow } from 'enzyme';
 
 import { FormattedMessage } from 'react-intl';
 import { LoginForm } from './LoginForm';
-import { Maintenance } from '../Maintenance';
 
 describe('Login form', () => {
   let component;
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date('August 10, 2021 10:36:00'));
-
     component = shallow(<LoginForm />);
   });
 
@@ -100,16 +96,5 @@ describe('Login form', () => {
     component.setProps({ onSmartIdLoginStart });
 
     expect(component.find('SmartIdLoginTab').prop('onSmartIdLoginStart')).toBe(onSmartIdLoginStart);
-  });
-
-  describe('when time within maintenance window', () => {
-    beforeEach(() => {
-      jest.setSystemTime(new Date('November 30, 2026 12:00:00'));
-      component = shallow(<LoginForm {...{ translations: { translate: () => '' } }} />);
-    });
-
-    it('shows the maintenance component', () => {
-      expect(component.contains(<Maintenance />)).toBe(true);
-    });
   });
 });

@@ -27,13 +27,7 @@ export const LoginForm = ({
   pendingLogin,
 }) => (
   <>
-    {isMaintenanceWindow() ? (
-      <div className="text-center mb-4">
-        <Maintenance />
-      </div>
-    ) : (
-      ''
-    )}
+    <Maintenance />
     <LoginCard className="text-center">
       {renderLoginForm(
         monthlyThirdPillarContribution,
@@ -52,13 +46,6 @@ export const LoginForm = ({
     </LoginCard>
   </>
 );
-
-const isMaintenanceWindow = () => {
-  const currentTime = new Date();
-  const maintenanceStart = new Date('November 30, 2026 00:00:00');
-  const maintenanceEnd = new Date('November 30, 2026 23:59:59');
-  return currentTime >= maintenanceStart && currentTime <= maintenanceEnd;
-};
 
 const renderLoginForm = (
   monthlyThirdPillarContribution,

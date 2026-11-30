@@ -8,7 +8,7 @@ import { createMemoryHistory, History } from 'history';
 
 import { createDefaultStore, renderWrapped } from '../../../test/utils';
 import { initializeConfiguration } from '../../config/config';
-import { smartIdAuthenticationBackend } from '../../../test/backend';
+import { episStatusBackend, smartIdAuthenticationBackend } from '../../../test/backend';
 import { getAuthentication } from '../../common/authenticationManager';
 import { anAuthenticationManager } from '../../common/authenticationManagerFixture';
 import { SmartIdCallbackPage } from './SmartIdCallbackPage';
@@ -87,6 +87,7 @@ describe('When the Smart-ID app returns to the browser', () => {
 
   beforeEach(() => {
     initializeConfiguration();
+    episStatusBackend(server);
     getAuthentication().remove();
     sessionStorage.clear();
     localStorage.clear();

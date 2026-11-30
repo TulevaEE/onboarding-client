@@ -28,6 +28,7 @@ import {
   SecondPillarAssets,
   MandateDeadlines,
   RejoinDecision,
+  ServiceStatus,
   ReceivedGift,
 } from '../components/common/apiModels';
 import { anAuthenticationManager } from '../components/common/authenticationManagerFixture';
@@ -259,6 +260,20 @@ type SmartIdAuthenticationBackend = {
 };
 
 const PATH_ON_THIS_SITE_LIKE_THE_BACKEND_ACCEPTS = /^\/(?![/\\])\S{0,2047}$/;
+
+export function episStatusBackend(
+  server: SetupServer,
+  epis: ServiceStatus['epis'] = 'HEALTHY',
+): { asked: boolean } {
+  const status = { asked: false };
+  server.use(
+    rest.get('http://localhost/v1/status', (req, res, ctx) => {
+      status.asked = true;
+      return res(ctx.json({ epis }));
+    }),
+  );
+  return status;
+}
 
 export function smartIdAuthenticationBackend(
   server: SetupServer,

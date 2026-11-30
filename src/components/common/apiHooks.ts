@@ -39,6 +39,7 @@ import {
   getKycIdentity,
   getInsuranceTransferForm,
   getFunds,
+  getServiceStatus,
   getSecondPillarNavHistories,
   getWorldMarketReturns,
   getMandateDeadlines,
@@ -81,6 +82,7 @@ import {
   ErrorResponse,
   Fund,
   FundNavHistory,
+  ServiceStatus,
   MandateDeadlines,
   MemberCapitalListing,
   PendingOnboarding,
@@ -167,6 +169,10 @@ export function useSecondPillarAssets(): UseQueryResult<SecondPillarAssets> {
     queryKey: ['secondPillarAssets'],
     queryFn: () => getSecondPillarAssets(),
   });
+}
+
+export function useServiceStatus(): UseQueryResult<ServiceStatus> {
+  return useQuery({ queryKey: ['serviceStatus'], queryFn: getServiceStatus, retry: false });
 }
 
 export function useFunds(): UseQueryResult<Fund[]> {

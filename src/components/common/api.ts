@@ -13,6 +13,7 @@ import {
   Contribution,
   CreateMemberCapitalListingDto,
   Fund,
+  ServiceStatus,
   FundNavHistory,
   FundBalance,
   IdCardSignatureResponse,
@@ -174,6 +175,10 @@ export async function getRememberedSmartIdAccount(): Promise<RememberedSmartIdAc
 
 export async function forgetRememberedSmartIdAccount(): Promise<void> {
   await deleteRequest(getEndpoint('/v1/smart-id/login/remembered-account'));
+}
+
+export function getServiceStatus(): Promise<ServiceStatus> {
+  return get(getEndpoint('/v1/status'));
 }
 
 export function getSmartIdQrCodeLink(): Promise<SmartIdQrCode> {
