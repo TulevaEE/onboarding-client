@@ -39,6 +39,19 @@ describe('post', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('rejects with the status when an error response has no body', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 410,
+      json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
+    });
+
+    await expect(apiFunctions.post('http://example.com/thing', { key: 'value' })).rejects.toEqual({
+      status: 410,
+      body: undefined,
+    });
+  });
+
   it('lets the caller abort the request', async () => {
     global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 204 });
     const { signal } = new AbortController();
