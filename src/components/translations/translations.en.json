@@ -252,6 +252,7 @@
   "mandate.processing.error.epis.technical.error": "Unknown Estonian Pension Information system technical error",
   "mandate.processing.error.epis.contributions.not.stopped.by.application": "You can only rejoin if you ended your contributions by applying to withdraw your money or to stop payments. After a fund pension, a pension contract or a lump sum, contributions cannot be restarted. If you have questions, write to <mail>tuleva@tuleva.ee</mail> or call <tel>644 5100</tel>.",
   "mandate.processing.error.epis.refused": "Reason: {reason} If you have questions, write to <mail>tuleva@tuleva.ee</mail> or call <tel>644 5100</tel>.",
+  "mandate.processing.error.epis.receives.pension": "According to Pensionikeskus, you already receive a pension, so you cannot rejoin the II pillar right now. If you have questions, write to <mail>tuleva@tuleva.ee</mail> or call <tel>644 5100</tel>.",
   "mandate.processing.error.not.sent": "We could not send your application to Pensionikeskus. Please write to us at tuleva@tuleva.ee.",
   "newUserFlow.newUser.i.wish.to.join": "I wish to join Tuleva",
   "newUserFlow.newUser.i.want.just.to.transfer.my.pension": "I just want to transfer my pension",

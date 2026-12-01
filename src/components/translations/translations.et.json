@@ -262,6 +262,7 @@
   "mandate.processing.error.epis.technical.error": "Tundmatu Eesti Pensioni Infosüsteemi tehniline viga",
   "mandate.processing.error.epis.contributions.not.stopped.by.application": "Taasliituda saab vaid siis, kui lõpetasid sissemaksed raha väljavõtmise või maksete peatamise avaldusega. Pärast fondipensioni, pensionilepingut või ühekordset väljamakset ei saa sissemakseid enam taastada. Kui sul on küsimusi, kirjuta <mail>tuleva@tuleva.ee</mail> või helista <tel>644 5100</tel>.",
   "mandate.processing.error.epis.refused": "Põhjus: {reason} Kui sul on küsimusi, kirjuta <mail>tuleva@tuleva.ee</mail> või helista <tel>644 5100</tel>.",
+  "mandate.processing.error.epis.receives.pension": "Pensionikeskuse andmetel makstakse sulle juba pensioni, seega ei saa sa praegu II sambaga uuesti liituda. Kui sul on küsimusi, kirjuta <mail>tuleva@tuleva.ee</mail> või helista <tel>644 5100</tel>.",
   "mandate.processing.error.not.sent": "Avaldust ei õnnestunud Pensionikeskusele saata. Palun kirjuta meile tuleva@tuleva.ee.",
   "newUserFlow.newUser.i.wish.to.join": "Tahan liikmeks astuda",
   "newUserFlow.newUser.i.want.just.to.transfer.my.pension": "Valin netipangas Tuleva",
