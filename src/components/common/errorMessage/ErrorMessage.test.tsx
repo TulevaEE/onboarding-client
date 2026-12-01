@@ -8,14 +8,14 @@ import ErrorMessage from './ErrorMessage';
 
 const MESSAGES = { en: translations, et: estonianTranslations };
 
-const RETIREE_REASON = {
-  en: 'A retired person cannot submit this application.',
-  et: 'Pensionär ei saa seda avaldust esitada.',
+const REFUSAL_REASON = {
+  en: 'The person has no pension account.',
+  et: 'Isikul puudub pensionikonto.',
 };
 
 const pensionikeskusRefusal = (language: 'en' | 'et') => ({
   code: 'mandate.processing.error.epis.refused',
-  message: RETIREE_REASON[language],
+  message: REFUSAL_REASON[language],
   arguments: [],
 });
 
@@ -38,11 +38,11 @@ describe('ErrorMessage', () => {
   it.each([
     [
       'en',
-      /^Reason: A retired person cannot submit this application\. If you have questions, write to tuleva@tuleva\.ee or call 644\s5100\.$/,
+      /^Reason: The person has no pension account\. If you have questions, write to tuleva@tuleva\.ee or call 644\s5100\.$/,
     ],
     [
       'et',
-      /^Põhjus: Pensionär ei saa seda avaldust esitada\. Kui sul on küsimusi, kirjuta tuleva@tuleva\.ee või helista 644\s5100\.$/,
+      /^Põhjus: Isikul puudub pensionikonto\. Kui sul on küsimusi, kirjuta tuleva@tuleva\.ee või helista 644\s5100\.$/,
     ],
   ] as const)(
     'tells in %s that Pensionikeskus rejected the application, gives its reason once and ways to reach us instead of asking to retry',
@@ -55,7 +55,7 @@ describe('ErrorMessage', () => {
 
       expect(screen.getByText(REJECTED_INTRO[language])).toBeInTheDocument();
       expect(screen.queryByText(RETRY_INTRO[language])).not.toBeInTheDocument();
-      expect(screen.getByText(RETIREE_REASON[language], { exact: false })).toHaveTextContent(
+      expect(screen.getByText(REFUSAL_REASON[language], { exact: false })).toHaveTextContent(
         explanation,
       );
       expect(screen.getByRole('link', { name: 'tuleva@tuleva.ee' })).toHaveAttribute(
@@ -93,8 +93,8 @@ describe('ErrorMessage', () => {
   );
 
   it.each([
-    ['en', /^Reason: A retired person cannot submit this application\./],
-    ['et', /^Põhjus: Pensionär ei saa seda avaldust esitada\./],
+    ['en', /^Reason: The person has no pension account\./],
+    ['et', /^Põhjus: Isikul puudub pensionikonto\./],
   ] as const)(
     'keeps asking in %s to try again when a Pensionikeskus refusal comes with another error',
     (language, refusal) => {
@@ -124,6 +124,47 @@ describe('ErrorMessage', () => {
 
       expect(screen.getByText(RETRY_INTRO[language])).toBeInTheDocument();
       expect(screen.getByText(detail)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [
+      'en',
+      /^According to Pensionikeskus, you already receive a pension, so you cannot rejoin the II\spillar right now\. If you have questions, write to tuleva@tuleva\.ee or call 644\s5100\.$/,
+    ],
+    [
+      'et',
+      /^Pensionikeskuse andmetel makstakse sulle juba pensioni, seega ei saa sa praegu II\ssambaga uuesti liituda\. Kui sul on küsimusi, kirjuta tuleva@tuleva\.ee või helista 644\s5100\.$/,
+    ],
+  ] as const)(
+    'tells in %s, without calling them a pensioner, that Pensionikeskus refused a rejoin because they already receive a pension',
+    (language, explanation) => {
+      render(
+        <IntlProvider locale={language} messages={MESSAGES[language]}>
+          <ErrorMessage
+            errors={{
+              errors: [
+                {
+                  code: 'mandate.processing.error.epis.receives.pension',
+                  message: 'Pensionikeskus records the person as receiving a pension',
+                },
+              ],
+            }}
+          />
+        </IntlProvider>,
+      );
+
+      expect(screen.getByText(REJECTED_INTRO[language])).toBeInTheDocument();
+      expect(screen.queryByText(RETRY_INTRO[language])).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/already receive a pension|makstakse sulle juba pensioni/),
+      ).toHaveTextContent(explanation);
+      expect(screen.queryByText(/records the person/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/pensionär|retired/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'tuleva@tuleva.ee' })).toHaveAttribute(
+        'href',
+        'mailto:tuleva@tuleva.ee',
+      );
     },
   );
 

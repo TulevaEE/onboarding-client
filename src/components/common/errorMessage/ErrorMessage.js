@@ -8,12 +8,13 @@ import {
 } from '../idEeInstructionsMessage/IdEeInstructionsMessage';
 import { isNoStopApplicationError, NoStopApplicationMessage } from './NoStopApplicationMessage';
 import { isEpisRefusedError, EpisRefusedMessage } from './EpisRefusedMessage';
+import { isReceivesPensionError, ReceivesPensionMessage } from './ReceivesPensionMessage';
 import './ErrorMessage.scss';
 
 const noop = () => null;
 
 const isPensionikeskusRefusal = ({ code }) =>
-  isEpisRefusedError(code) || isNoStopApplicationError(code);
+  isEpisRefusedError(code) || isNoStopApplicationError(code) || isReceivesPensionError(code);
 
 const introMessageId = (errors) =>
   errors.length > 0 && errors.every(isPensionikeskusRefusal)
@@ -23,6 +24,9 @@ const introMessageId = (errors) =>
 const renderErrorDetail = (error) => {
   if (isNoStopApplicationError(error.code)) {
     return <NoStopApplicationMessage />;
+  }
+  if (isReceivesPensionError(error.code)) {
+    return <ReceivesPensionMessage />;
   }
   if (isEpisRefusedError(error.code)) {
     return <EpisRefusedMessage reason={error.message} />;
