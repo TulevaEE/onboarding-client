@@ -427,7 +427,7 @@ describe('When a user is making a third pillar payment', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('New fund units will reach your account within 2 working days.'),
+      screen.getByText('Your new units will appear in your pension account by the end of the next working day. If you made the transfer over the weekend, you’ll see the new units in your pension account by Tuesday evening.'),
     ).toBeInTheDocument();
   });
 
