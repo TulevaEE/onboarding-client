@@ -131,7 +131,7 @@ describe('When a user is making a third pillar gift', () => {
     expect(screen.queryByText('9876543210')).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        'Your payment will reach Tuleva III Pillar Pension Fund within 2 business days.',
+        'Your payment will reach Tuleva III Pillar Pension Fund by the end of the next working day.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/your third pillar account/)).not.toBeInTheDocument();
