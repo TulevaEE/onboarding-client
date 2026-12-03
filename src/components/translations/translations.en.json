@@ -2199,7 +2199,7 @@
   "savingsFundTaxReport.investmentAccount.retry": "Try again",
   "savingsFundTaxReport.investmentAccount.saveFailed": "We could not save that just now. Please try again.",
   "nudge.THIRD_PILLAR_START.header": "Setting up your third pillar is a smart next step",
-  "nudge.THIRD_PILLAR_START.description": "For example, if you make a monthly contribution of 100 euros, the state refunds you 264 euros in income tax next spring.",
+  "nudge.THIRD_PILLAR_START.description": "For every €100 you put into your third pillar, you get €22 of income tax back in the spring.",
   "nudge.THIRD_PILLAR_START.button": "Calculate your tax benefit",
   "nudge.THIRD_PILLAR_FEES.header": "Check your third pillar fees",
   "nudge.THIRD_PILLAR_FEES.description": "If you are not yet saving your third pillar with us at Tuleva, make sure your third pillar fund fees are below 0.3% per year. Low fees provide the best foundation for optimal long-term returns.",
