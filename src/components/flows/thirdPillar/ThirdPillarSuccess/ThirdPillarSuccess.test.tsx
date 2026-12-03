@@ -58,7 +58,9 @@ describe('Third pillar success screen', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Your new units will appear in your pension account by the end of the next working day. If you made the transfer over the weekend, you’ll see the new units in your pension account by Tuesday evening.'),
+      screen.getByText(
+        'Your new units will appear in your pension account by the end of the next working day. If you made the transfer over the weekend, you’ll see the new units in your pension account by Tuesday evening.',
+      ),
     ).toBeInTheDocument();
     expect(await main().findByRole('link', { name: 'Increase your contribution' })).toHaveAttribute(
       'href',
@@ -223,7 +225,9 @@ describe('Third pillar success screen', () => {
 
     expect(await screen.findByRole('heading', { name: 'Payment done' })).toBeInTheDocument();
     expect(
-      screen.getByText('Your new units will appear in your pension account by the end of the next working day. If you made the transfer over the weekend, you’ll see the new units in your pension account by Tuesday evening.'),
+      screen.getByText(
+        'Your new units will appear in your pension account by the end of the next working day. If you made the transfer over the weekend, you’ll see the new units in your pension account by Tuesday evening.',
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
