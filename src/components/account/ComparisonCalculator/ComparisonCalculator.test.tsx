@@ -880,7 +880,7 @@ describe('ComparisonCalculator', () => {
     }
 
     async function expectOwnConversionShown() {
-      expect(await screen.findByRole('link', { name: /12.345[.,]67/ })).toBeInTheDocument();
+      expect(await screen.findAllByRole('link', { name: /12.345[.,]67/ })).toHaveLength(1);
     }
 
     const childWithoutSecondPillar: Partial<Conversion> = {
