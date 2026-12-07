@@ -6,24 +6,13 @@ import { FormattedMessage } from 'react-intl';
 import { Link } from 'react-router-dom';
 import Table from '../../common/table';
 import { Euro } from '../../common/Euro';
-import { Shimmer } from '../../common/shimmer/Shimmer';
+import { ShimmerTable } from '../../common/shimmer/ShimmerTable';
 import { getValueSum, getWeightedAverageFee } from '../AccountStatement/fundSelector';
 import { Fees } from '../../common/Percentage/Fees';
 
 export const AccountSummaryLoader = () => (
-  <div className="d-flex flex-column gap-3">
-    <div>
-      <Shimmer height={40} />
-    </div>
-    <div>
-      <Shimmer height={40} />
-    </div>
-    <div>
-      <Shimmer height={40} />
-    </div>
-    <div>
-      <Shimmer height={40} />
-    </div>
+  <div data-testid="account-summary-loader" aria-busy="true">
+    <ShimmerTable rows={6} />
   </div>
 );
 
@@ -238,10 +227,6 @@ const AccountSummary = ({
       </p>
     </>
   );
-};
-
-AccountSummary.defaultProps = {
-  memberCapital: [],
 };
 
 AccountSummary.propTypes = {

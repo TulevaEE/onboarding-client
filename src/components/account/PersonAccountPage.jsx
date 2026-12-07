@@ -1,36 +1,32 @@
-import { useEffect } from 'react';
 import { PropTypes as Types } from 'prop-types';
-import { bindActionCreators } from 'redux';
 import { connect } from 'react-redux';
 import { Link, Redirect } from 'react-router-dom';
 import { FormattedMessage } from 'react-intl';
 import { usePageTitle } from '../common/usePageTitle';
 
 import { ErrorMessage } from '../common';
-import { Shimmer } from '../common/shimmer/Shimmer';
 import ComparisonCalculator from './ComparisonCalculator';
 import AccountStatement from './AccountStatement';
-import { MemberCapitalTable } from './MemberCapital';
+import { MemberCapitalTable, MemberCapitalTableLoader } from './MemberCapital';
 import { StatusBox } from './statusBox';
 import GreetingBar from './GreetingBar';
 import AccountSummary from './AccountSummary';
 import { ApplicationSection } from './ApplicationSection/ApplicationSection';
 import { isTuleva } from '../common/utils';
 import { AccountSummaryLoader } from './AccountSummary/AccountSummary';
-import { getInitialCapital } from './actions';
-import { getAuthentication } from '../common/authenticationManager';
 import { SectionHeading } from './SectionHeading';
 import { TransactionSection } from './TransactionSection/TransactionSection';
 import {
+  useCapitalRows,
   useFundPensionStatus,
   useMemberCapitalListingCount,
   useSavingsFundBalance,
+  useSavingsFundOnboardingStatus,
 } from '../common/apiHooks';
 import { canAccessWithdrawals } from '../flows/withdrawals/utils';
 import { getBankName } from '../common/iban';
 import { usePaymentRateRedirect } from './usePaymentRateRedirect';
-
-const noop = () => null;
+import { PortfolioLoader, SavingsFundStatementLoader } from './PortfolioLoader';
 
 export function PersonAccountPage(
   props = {
@@ -38,10 +34,6 @@ export function PersonAccountPage(
     secondPillarSourceFunds: [],
     thirdPillarSourceFunds: [],
     loadingCurrentBalance: false,
-    shouldGetMemberCapital: true,
-    onGetMemberCapital: noop,
-    memberCapital: [],
-    loadingCapital: false,
     error: null,
     shouldRedirectToAml: false,
     paymentRateRedirectReady: false,
@@ -50,38 +42,36 @@ export function PersonAccountPage(
   usePageTitle('pageTitle.accountPage');
   usePaymentRateRedirect(props.paymentRateRedirectReady === true);
 
-  const getData = () => {
-    const { shouldGetMemberCapital, onGetMemberCapital } = props;
-
-    if (shouldGetMemberCapital) {
-      onGetMemberCapital();
-    }
-  };
   const { data: fundPensionStatus, loading: isFundPensionStatusLoading } = useFundPensionStatus();
   const { data: memberCapitalListingsCount } = useMemberCapitalListingCount();
-  const { data: savingsFundBalance } = useSavingsFundBalance();
+  const { data: savingsFundBalance, isLoading: loadingSavingsFundBalance } =
+    useSavingsFundBalance();
+  const { data: savingsFundOnboardingStatus } = useSavingsFundOnboardingStatus();
+
+  const { data: memberCapital, isInitialLoading: loadingCapital } = useCapitalRows({
+    enabled: !!props.user?.memberNumber,
+  });
 
   const activeListingsCount = memberCapitalListingsCount ?? 0;
-
-  useEffect(() => {
-    getData();
-  }, []);
-
-  useEffect(() => {
-    getData();
-  });
 
   const {
     secondPillarSourceFunds,
     thirdPillarSourceFunds,
     conversion,
     loadingCurrentBalance,
-    memberCapital,
-    loadingCapital,
     error,
     user,
     shouldRedirectToAml,
   } = props;
+
+  const holdsSavingsFund = savingsFundOnboardingStatus?.status === 'COMPLETED';
+  const isSummaryReady =
+    !loadingCurrentBalance &&
+    !loadingSavingsFundBalance &&
+    !loadingCapital &&
+    secondPillarSourceFunds &&
+    thirdPillarSourceFunds &&
+    conversion;
 
   const isThirdPillarFullyConverted =
     conversion?.thirdPillar.selectionComplete && conversion?.thirdPillar.transfersComplete;
@@ -134,7 +124,7 @@ export function PersonAccountPage(
           )}
         </SectionHeading>
 
-        {secondPillarSourceFunds && thirdPillarSourceFunds && conversion ? (
+        {isSummaryReady ? (
           <AccountSummary
             secondPillarContributions={conversion.secondPillar.contribution.total}
             secondPillarSubtractions={conversion.secondPillar.subtraction.total}
@@ -154,11 +144,14 @@ export function PersonAccountPage(
 
       <TransactionSection limit={3} />
 
-      {!loadingCurrentBalance && (
+      <h2 className="mt-5 mb-4">
+        <FormattedMessage id="accountStatement.heading" />
+      </h2>
+
+      {loadingCurrentBalance ? (
+        <PortfolioLoader />
+      ) : (
         <>
-          <h2 className="mt-5 mb-4">
-            <FormattedMessage id="accountStatement.heading" />
-          </h2>
           <SectionHeading titleId="accountStatement.secondPillar.heading">
             {shouldShowSecondPillarActions() && (
               <>
@@ -182,11 +175,7 @@ export function PersonAccountPage(
               </p>
             </>
           )}
-        </>
-      )}
 
-      {!loadingCurrentBalance && (
-        <>
           <SectionHeading titleId="accountStatement.thirdPillar.heading">
             {thirdPillarRecurringPaymentDetected && (
               <Link className="icon-link" to="/3rd-pillar-recurring-payment">
@@ -214,6 +203,7 @@ export function PersonAccountPage(
         </>
       )}
 
+      {loadingSavingsFundBalance && holdsSavingsFund && <SavingsFundStatementLoader />}
       {savingsFundBalance && (
         <>
           <SectionHeading titleId="accountStatement.savingsFund.heading">
@@ -252,11 +242,7 @@ export function PersonAccountPage(
               <FormattedMessage id="memberCapital.transactions" />
             </Link>
           </SectionHeading>
-          {loadingCapital && (
-            <>
-              <Shimmer height={32} />
-            </>
-          )}
+          {loadingCapital && <MemberCapitalTableLoader />}
           {memberCapital && <MemberCapitalTable rows={memberCapital} />}
         </div>
       ) : null}
@@ -269,10 +255,6 @@ PersonAccountPage.propTypes = {
   secondPillarSourceFunds: Types.arrayOf(Types.shape({})),
   thirdPillarSourceFunds: Types.arrayOf(Types.shape({})),
   loadingCurrentBalance: Types.bool,
-  shouldGetMemberCapital: Types.bool,
-  onGetMemberCapital: Types.func,
-  memberCapital: Types.arrayOf(Types.shape({})),
-  loadingCapital: Types.bool,
   error: Types.shape({
     body: Types.shape({}),
   }),
@@ -316,28 +298,13 @@ const mapStateToProps = (state) => ({
   ],
   thirdPillarSourceFunds: state.thirdPillar.sourceFunds,
   conversion: state.login.userConversion,
-  loadingCurrentBalance: state.exchange.loadingSourceFunds,
-  shouldGetMemberCapital:
-    getAuthentication().isAuthenticated() &&
-    state.login.user &&
-    state.login.user.memberNumber &&
-    !state.account.initialCapital &&
-    !state.account.loadingInitialCapital,
-  memberCapital: state.account.initialCapital,
-  loadingCapital: state.account.loadingInitialCapital,
+  loadingCurrentBalance:
+    state.exchange.loadingSourceFunds || (!state.exchange.sourceFunds && !state.exchange.error),
   error: state.exchange.error,
   shouldRedirectToAml: shouldRedirectToAml(state),
   paymentRateRedirectReady: isLandingSettled(state),
   user: state.login.user,
 });
-const mapDispatchToProps = (dispatch) =>
-  bindActionCreators(
-    {
-      onGetMemberCapital: getInitialCapital,
-    },
-    dispatch,
-  );
-
-const withRedux = connect(mapStateToProps, mapDispatchToProps);
+const withRedux = connect(mapStateToProps);
 
 export default withRedux(PersonAccountPage);
