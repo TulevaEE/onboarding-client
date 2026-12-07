@@ -8,10 +8,18 @@ import { CapitalRow, CapitalType } from '../../common/apiModels';
 import { TableColumn } from '../../common/table/Table';
 import { InfoTooltip } from '../../common/infoTooltip/InfoTooltip';
 import { formatAmountForCount } from '../../common/utils';
+import { ShimmerTable } from '../../common/shimmer/ShimmerTable';
 
 interface Props {
   rows: CapitalRow[];
 }
+
+export const MemberCapitalTableLoader = () => (
+  <div data-testid="member-capital-loader" aria-busy="true">
+    <ShimmerTable rows={7} />
+  </div>
+);
+
 export const MemberCapitalTable: FC<Props> = ({ rows = [] }) => {
   const contributionsSum = sumBy(rows, (row) => row.contributions);
   const profitSum = sumBy(rows, (row) => row.profit);

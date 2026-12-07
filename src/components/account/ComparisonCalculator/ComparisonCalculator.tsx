@@ -211,7 +211,7 @@ const ComparisonCalculator: React.FC = () => {
           </div>
           <hr />
           <div className="p-3">
-            <Shimmer height={320} />
+            <Shimmer height={411} />
           </div>
         </div>
       ) : (

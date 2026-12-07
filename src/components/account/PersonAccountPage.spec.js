@@ -15,6 +15,8 @@ jest.mock('../common/apiHooks', () => ({
   useFundPensionStatus: () => ({ data: { fundPensions: [] } }),
   useMemberCapitalListingCount: () => ({ data: [] }),
   useSavingsFundBalance: () => ({ data: mockSavingsFundBalance }),
+  useCapitalRows: () => ({ data: undefined, isInitialLoading: false }),
+  useSavingsFundOnboardingStatus: () => ({ data: undefined }),
 }));
 jest.mock('./usePaymentRateRedirect', () => ({ usePaymentRateRedirect: () => undefined }));
 /**
@@ -23,37 +25,6 @@ jest.mock('./usePaymentRateRedirect', () => ({ usePaymentRateRedirect: () => und
 describe('Person account page', () => {
   let component;
   let props;
-
-  const capital = [
-    {
-      type: 'CAPITAL_PAYMENT',
-      contributions: 1,
-      profit: 1,
-      value: 2,
-      currency: 'EUR',
-    },
-    {
-      type: 'UNVESTED_WORK_COMPENSATION',
-      contributions: 1,
-      profit: 0,
-      value: 1,
-      currency: 'EUR',
-    },
-    {
-      type: 'WORK_COMPENSATION',
-      contributions: 1,
-      profit: 1,
-      value: 2,
-      currency: 'EUR',
-    },
-    {
-      type: 'MEMBERSHIP_BONUS',
-      contributions: 0,
-      profit: 1,
-      value: 1,
-      currency: 'EUR',
-    },
-  ];
 
   beforeEach(() => {
     mockSavingsFundBalance = null;
@@ -100,8 +71,6 @@ describe('Person account page', () => {
         secondPillarSourceFunds,
         thirdPillarSourceFunds,
         conversion,
-        loadingCapital: true,
-        initialCapital: capital,
       });
     });
 
