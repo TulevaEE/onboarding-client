@@ -146,6 +146,7 @@ export default function loginReducer(state = initialState, action) {
     case GET_USER_CONVERSION_START:
       return {
         ...state,
+        userConversion: null,
         loadingUserConversion: true,
         userConversionError: null,
       };

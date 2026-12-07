@@ -51,8 +51,7 @@ const ComparisonCalculator: React.FC = () => {
   const [loadingReturns, setLoadingReturns] = useState<boolean>(false);
   const [contentTextProperties, setContentTextProperties] = useState<ContentTextProperties>({
     years: 0,
-    pillar: '',
-    ctaLink: '',
+    comparedPillar: null,
     shortPeriod: false,
   });
 
@@ -125,22 +124,33 @@ const ComparisonCalculator: React.FC = () => {
       state.login?.userConversion?.thirdPillar?.selectionComplete,
   );
 
+  const conversionLoaded = useSelector((state: RootState) => !!state.login?.userConversion);
+
   useEffect(() => {
     if (returns.personal && returns.index) {
-      let ctaLink = null;
-      if (selectedPillar === Key.SECOND_PILLAR && !secondPillarFullyConverted) {
-        ctaLink = '/2nd-pillar-flow';
-      } else if (selectedPillar === Key.THIRD_PILLAR && !thirdPillarFullyConverted) {
-        ctaLink = '/3rd-pillar-flow';
-      }
       setContentTextProperties({
         years: getFullYearsSince(returns.from),
-        pillar: getPillarAsString(),
-        ctaLink,
+        comparedPillar: selectedPillar,
         shortPeriod: isShortPeriod(returns.from),
       });
     }
   }, [returns]);
+
+  function getCtaLink(): string | null {
+    if (!conversionLoaded) {
+      return null;
+    }
+    const { comparedPillar } = contentTextProperties;
+    if (comparedPillar === Key.SECOND_PILLAR && !secondPillarFullyConverted) {
+      return '/2nd-pillar-flow';
+    }
+    if (comparedPillar === Key.THIRD_PILLAR && !thirdPillarFullyConverted) {
+      return '/3rd-pillar-flow';
+    }
+    return null;
+  }
+
+  const comparedPillarLabel = getPillarLabel(contentTextProperties.comparedPillar);
 
   const [graphProperties, setGraphProperties] = useState<GraphProperties>(
     getInitialGraphProperties(),
@@ -542,7 +552,7 @@ const ComparisonCalculator: React.FC = () => {
                   id: 'comparisonCalculator.period.inception',
                 },
                 {
-                  pillar: getPillarAsString(),
+                  pillar: getPillarLabel(selectedPillar),
                   date: inceptionDate,
                 },
               ),
@@ -557,7 +567,7 @@ const ComparisonCalculator: React.FC = () => {
             id: 'comparisonCalculator.period.all',
           },
           {
-            pillar: getPillarAsString(),
+            pillar: getPillarLabel(selectedPillar),
             date: beginning,
           },
         ),
@@ -909,21 +919,18 @@ const ComparisonCalculator: React.FC = () => {
   }
 
   function getResultSection() {
+    const ctaLink = getCtaLink();
     return (
       <div className="result-section text-start d-flex flex-column justify-content-between">
         <p className="result-text">{getContentTextVerdict()}</p>
         <p className="result-text">{getContentTextExplanation()} </p>
 
-        {contentTextProperties.ctaLink && (
+        {ctaLink && (
           <div className="result-action">
-            <a
-              href={contentTextProperties.ctaLink}
-              className="btn btn-outline-primary px-3"
-              onClick={handleCtaClick}
-            >
+            <a href={ctaLink} className="btn btn-outline-primary px-3" onClick={handleCtaClick}>
               <FormattedMessage
                 id="comparisonCalculator.ctaButton"
-                values={{ pillar: contentTextProperties.pillar }}
+                values={{ pillar: comparedPillarLabel }}
               />
             </a>
             {getContentTextCtaSubtext()}
@@ -953,7 +960,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.index.alpha.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
               },
             })}{' '}
             <FormattedMessage id="comparisonCalculator.content.performance.index.alpha.wordPositive" />{' '}
@@ -975,7 +982,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.index.neutral.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
               },
             })}{' '}
           </>
@@ -988,7 +995,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.index.alpha.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
               },
             })}{' '}
             <FormattedMessage id="comparisonCalculator.content.performance.index.alpha.wordNegative" />{' '}
@@ -1034,7 +1041,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.fund.alpha.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
                 fund: fundLabel,
               },
             })}{' '}
@@ -1057,7 +1064,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.fund.neutral.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
                 fund: fundLabel,
               },
             })}{' '}
@@ -1071,7 +1078,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.fund.alpha.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
                 fund: fundLabel,
               },
             })}{' '}
@@ -1097,7 +1104,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.CPI.alpha.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
               },
             })}{' '}
             <FormattedMessage id="comparisonCalculator.content.performance.CPI.alpha.wordPositive" />{' '}
@@ -1133,7 +1140,7 @@ const ComparisonCalculator: React.FC = () => {
               id: 'comparisonCalculator.content.performance.CPI.alpha.start',
               values: {
                 years: contentTextProperties.years.toString(),
-                pillar: contentTextProperties.pillar,
+                pillar: comparedPillarLabel,
               },
             })}
             {formatMessageWithTags({
@@ -1280,14 +1287,14 @@ const ComparisonCalculator: React.FC = () => {
     return [...secondPillarFunds, ...thirdPillarFunds].find((it) => it.isin === key)?.name || key;
   }
 
-  function getPillarAsString() {
-    let pillarAsString = '';
-    if (selectedPillar === Key.SECOND_PILLAR) {
-      pillarAsString = 'II';
-    } else if (selectedPillar === Key.THIRD_PILLAR) {
-      pillarAsString = 'III';
+  function getPillarLabel(pillar: Key | null) {
+    let pillarLabel = '';
+    if (pillar === Key.SECOND_PILLAR) {
+      pillarLabel = 'II';
+    } else if (pillar === Key.THIRD_PILLAR) {
+      pillarLabel = 'III';
     }
-    return pillarAsString;
+    return pillarLabel;
   }
 };
 

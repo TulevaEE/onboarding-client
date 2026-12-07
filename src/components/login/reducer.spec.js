@@ -255,6 +255,14 @@ describe('Login reducer', () => {
     expect(newState.userConversionError).toBe(null);
   });
 
+  it('drops the previous conversion when getting the user conversion again, so another role never sees it', () => {
+    const newState = loginReducer(
+      { userConversion: { hello: 'world' }, loadingUserConversion: false },
+      { type: GET_USER_CONVERSION_START },
+    );
+    expect(newState.userConversion).toBe(null);
+  });
+
   it('stops loading and saves the user once user conversion is received', () => {
     const userConversion = { hello: 'world' };
     const newState = loginReducer(
