@@ -29,7 +29,7 @@ const SavingsFundStatusBox: FC<SavingsFundStatusBoxProps> = ({ loading, last }) 
     const lines: ReactNode[] = [];
 
     if (!savingsFundBalance && isLoading) {
-      lines.push(<Shimmer />);
+      lines.push(<Shimmer height={24} />, <Shimmer height={24} />);
       return lines;
     }
 

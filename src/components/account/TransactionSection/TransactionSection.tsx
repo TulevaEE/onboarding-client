@@ -7,6 +7,7 @@ import { useFunds, useMe, useSourceFunds, useTransactions } from '../../common/a
 import Table from '../../common/table';
 import { Euro } from '../../common/Euro';
 import { Shimmer } from '../../common/shimmer/Shimmer';
+import { ShimmerTable } from '../../common/shimmer/ShimmerTable';
 import { formatDate } from '../../common/dateFormatter';
 import { isActingAsSelf, isMinorActingAsSelf } from '../../common/utils';
 import { Breakpoint, TableColumn } from '../../common/table/Table';
@@ -15,6 +16,8 @@ import { signedUnits } from '../../common/transactions';
 import { Units, UnitsRoundingNote } from '../../common/Units';
 import { payerOf } from './payer';
 import { TranslationKey } from '../../translations';
+
+const TRANSACTION_ROWS_SHOWN_WHILE_LOADING = 5;
 
 export const TransactionSection: React.FunctionComponent<{
   limit?: number;
@@ -40,8 +43,11 @@ export const TransactionSection: React.FunctionComponent<{
     !Array.isArray(funds)
   ) {
     return (
-      <section className="mt-5">
-        <Shimmer height={32} />
+      <section className="mt-5" data-testid="transactions-loader" aria-busy="true">
+        <div className="mt-5 mb-4" style={{ maxWidth: '240px' }}>
+          <Shimmer height={32} />
+        </div>
+        <ShimmerTable rows={(limit ?? TRANSACTION_ROWS_SHOWN_WHILE_LOADING) + 1} />
       </section>
     );
   }
