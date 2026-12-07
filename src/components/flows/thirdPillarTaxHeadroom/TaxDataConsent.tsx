@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Redirect, useHistory } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -23,6 +23,8 @@ import styles from './TaxDataConsent.module.scss';
 
 const CONSENT_FILE_NAME = 'Nousolek.pdf';
 
+const EESTI_EE_CONSENTS_PAGE = 'https://www.eesti.ee/et/nousolek/minu-nousolekud';
+
 const REQUESTED_TAX_DATA: TranslationKey[] = [
   'thirdPillarTaxHeadroom.consent.data.salary',
   'thirdPillarTaxHeadroom.consent.data.benefits',
@@ -41,7 +43,9 @@ const RequestedTaxData = () => (
       {REQUESTED_TAX_DATA.map((id) => (
         <li key={id} className="d-flex align-items-baseline gap-2">
           <PhosphorIcon name="check" size={14} className="text-primary" />
-          <FormattedMessage id={id} />
+          <span className="text-balance">
+            <FormattedMessage id={id} />
+          </span>
         </li>
       ))}
     </ul>
@@ -150,7 +154,17 @@ export const TaxDataConsent = () => {
       <RequestedTaxData />
 
       <p className="text-body-secondary mt-4 mb-0 text-pretty">
-        <FormattedMessage id="thirdPillarTaxHeadroom.consent.validity" />{' '}
+        <FormattedMessage
+          id="thirdPillarTaxHeadroom.consent.validity"
+          values={{
+            link: (chunks: ReactNode) => <a href={EESTI_EE_CONSENTS_PAGE}>{chunks}</a>,
+          }}
+        />
+      </p>
+      <p className="text-body-secondary mt-2 mb-0 text-pretty">
+        <FormattedMessage id="thirdPillarTaxHeadroom.consent.dueDiligence" />
+      </p>
+      <p className="mt-3 mb-0">
         <button type="button" className="btn btn-link p-0 align-baseline" onClick={viewConsent}>
           <FormattedMessage id="thirdPillarTaxHeadroom.consent.view" />
         </button>

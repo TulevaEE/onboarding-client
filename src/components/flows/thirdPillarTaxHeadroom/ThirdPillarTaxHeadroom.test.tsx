@@ -149,10 +149,6 @@ describe('III pillar tax win headroom', () => {
         name: /^How much can you pay into your III\spillar with a tax win this year\?$/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/valid for 12 months/)).toBeInTheDocument();
-    expect(screen.getByText(/^Of these, we use only/)).toHaveTextContent(
-      /^Of these, we use only your salary, other payments, benefits, allowances and pensions\. We keep only the monthly totals and delete them within 30\sdays after the consent ends\.$/,
-    );
 
     userEvent.click(screen.getByRole('button', { name: 'Sign the consent' }));
 
@@ -166,6 +162,29 @@ describe('III pillar tax win headroom', () => {
     );
     expect(screen.getByText(/This is not tax advice\.$/)).toHaveTextContent(
       /^This is an estimate based on the Tax and Customs Board's data, the income you entered and this year's payments into your III\spillar funds\. It does not include your employer's future payments or payments into an insurance policy\. The amounts may change, and your actual tax refund is settled in your tax return\. This is not tax advice\.$/,
+    );
+  });
+
+  test('says before signing what the consent covers, how long it lasts and how to withdraw it', async () => {
+    taxDataConsentBackend(server, mockThirdPillarTaxHeadroom);
+
+    openApp('/3rd-pillar-tax-headroom');
+
+    expect(
+      await screen.findByText(/^Benefits, pensions and III\spillar contributions$/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Of these, we use and keep only/)).toHaveTextContent(
+      /^Of these, we use and keep only the monthly totals of payments and dividends, and of the unemployment insurance and funded pension contributions withheld from the payments\. We do not use or keep the rest\.$/,
+    );
+    expect(screen.getByText(/^We ask for the data only when/)).toHaveTextContent(
+      /^We ask for the data only when you are logged in\. The consent is valid for 3\syears, and you can withdraw it at any time at eesti\.ee\. When the consent ends or you withdraw it, we delete the data within 30\sdays\.$/,
+    );
+    expect(screen.getByRole('link', { name: 'at eesti.ee' })).toHaveAttribute(
+      'href',
+      'https://www.eesti.ee/et/nousolek/minu-nousolekud',
+    );
+    expect(screen.getByText(/^We may also use this data/)).toHaveTextContent(
+      /^We may also use this data for the customer due diligence the law requires, for example to check your contributions\. We make no separate requests for it\. Data used for due diligence is kept for 5\syears after the client relationship ends, as the law requires\.$/,
     );
   });
 
