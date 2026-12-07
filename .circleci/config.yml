@@ -122,13 +122,14 @@ jobs:
       - run:
           name: Create release and notify Sentry of deploy
           command: |
-            curl -sL https://sentry.io/get-cli/ | bash
-            export SENTRY_RELEASE=$(sentry-cli releases propose-version)
-            sentry-cli releases new -p $SENTRY_PROJECT $SENTRY_RELEASE
-            sentry-cli releases set-commits $SENTRY_RELEASE --auto
-            sentry-cli sourcemaps upload --release=$SENTRY_RELEASE /tmp/workspace/build
-            sentry-cli releases finalize $SENTRY_RELEASE
-            sentry-cli releases deploys $SENTRY_RELEASE new -e $SENTRY_ENVIRONMENT
+            curl -sL https://sentry.io/get-cli/ | SENTRY_INSTALL_DIR="$HOME/.local/bin" bash
+            export PATH="$HOME/.local/bin:$PATH"
+            export SENTRY_RELEASE=$(sentry release propose-version)
+            sentry release create "$SENTRY_RELEASE" --project "$SENTRY_PROJECT"
+            sentry release set-commits "$SENTRY_RELEASE" --auto
+            sentry sourcemap upload /tmp/workspace/build --release "$SENTRY_RELEASE" --no-rewrite
+            sentry release finalize "$SENTRY_RELEASE"
+            sentry release deploy "$SENTRY_RELEASE" "$SENTRY_ENVIRONMENT"
 
 workflows:
   version: 2
