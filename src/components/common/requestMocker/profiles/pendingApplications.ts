@@ -1,5 +1,6 @@
 import moment from 'moment';
 import { Application } from '../../apiModels';
+import { dayInTallinn, timeInTallinn } from '../../dateFormatter';
 
 const pendingTransfer = (pillar: 2 | 3): Application => ({
   id: pillar === 2 ? 9001 : 9002,
@@ -40,19 +41,36 @@ const pendingTransfer = (pillar: 2 | 3): Application => ({
   },
 });
 
-const firstDayOfSixthMonthAfter = (deadline: moment.Moment) =>
-  deadline.clone().add(6, 'months').startOf('month').format('YYYY-MM-DD');
+const MARCH = 2;
+const MONTHS_IN_EXCHANGE_PERIOD = 4;
 
-const rejoinCancellationDeadline = moment().add(7, 'days').endOf('day');
+const lastDayOfExchangePeriodFiledIn = (filedAt: moment.Moment) => {
+  const dayFiledInTallinn = moment.utc(dayInTallinn(filedAt.toISOString()));
+  const monthsUntilPeriodEnds =
+    (MARCH - dayFiledInTallinn.month() + 12) % MONTHS_IN_EXCHANGE_PERIOD;
+  return dayFiledInTallinn.add(monthsUntilPeriodEnds, 'months').endOf('month').format('YYYY-MM-DD');
+};
+
+const tallinnHoursAheadOfUtcOn = (day: string) =>
+  Number(timeInTallinn(`${day}T12:00:00Z`).slice(0, 2)) - 12;
+
+const endOfDayInTallinn = (day: string) =>
+  moment.utc(day).endOf('day').subtract(tallinnHoursAheadOfUtcOn(day), 'hours').toISOString();
+
+const firstDayOfSixthMonthAfter = (day: string) =>
+  moment.utc(day).add(6, 'months').startOf('month').format('YYYY-MM-DD');
+
+const rejoinFiledAt = moment().subtract(1, 'hours');
+const lastDayToCancelRejoin = lastDayOfExchangePeriodFiledIn(rejoinFiledAt);
 
 const pendingRejoin: Application = {
   id: 9003,
   status: 'PENDING',
-  creationTime: moment().subtract(1, 'hours').toISOString(),
+  creationTime: rejoinFiledAt.toISOString(),
   type: 'REJOIN',
   details: {
-    cancellationDeadline: rejoinCancellationDeadline.toISOString(),
-    fulfillmentDate: firstDayOfSixthMonthAfter(rejoinCancellationDeadline),
+    cancellationDeadline: endOfDayInTallinn(lastDayToCancelRejoin),
+    fulfillmentDate: firstDayOfSixthMonthAfter(lastDayToCancelRejoin),
   },
 };
 
