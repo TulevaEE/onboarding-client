@@ -9,7 +9,10 @@ import { usePageTitle } from '../../common/usePageTitle';
 import { useSecondPillarPaymentRate } from './hooks';
 import { PaymentRate } from './types';
 import { useMandateDeadlines, useMe } from '../../common/apiHooks';
-import { formatDateOn, formatDateYear } from '../../common/dateFormatter';
+import { formatDateFromWithYear, formatDateOn, formatDateYear } from '../../common/dateFormatter';
+import { hasStoppedContributing } from '../../common/secondPillarContributions';
+import { MandateDeadlines } from '../../common/apiModels';
+import { TranslationKey } from '../../translations';
 import { PaymentRateNudge } from '../../common/apiModels/nudge';
 import { postPaymentRateRedirectDismissal } from '../../common/api';
 import { trackNudgeEvent } from '../../common/nudge/tracking';
@@ -97,6 +100,7 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
 
   // Simple logic: if current rate is 6, they can only decrease
   const isDecreasingScenario = pendingPaymentRate === 6;
+  const contributionsStopped = hasStoppedContributing(user.secondPillarContributions);
 
   return (
     <div className="col-12 col-md-11 col-lg-8 mx-auto">
@@ -146,32 +150,14 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
       ) : (
         <>
           <h1 className="mb-3">
-            <FormattedMessage
-              id={
-                isDecreasingScenario
-                  ? 'secondPillarPaymentRate.contributionChange.decrease'
-                  : 'secondPillarPaymentRate.contributionChange.increase'
-              }
-            />
+            <FormattedMessage id={changeHeading(contributionsStopped, isDecreasingScenario)} />
           </h1>
           <p className="mb-5">
-            {!mandateDeadlines ? (
-              <Shimmer height={24} />
-            ) : (
-              <FormattedMessage
-                id={
-                  isDecreasingScenario
-                    ? 'secondPillarPaymentRate.applicationDeadline.decrease'
-                    : 'secondPillarPaymentRate.applicationDeadline.increase'
-                }
-                values={{
-                  paymentRateFulfillmentDate: formatDateYear(
-                    mandateDeadlines?.paymentRateFulfillmentDate,
-                  ),
-                  a: (chunks: string) => <Link to="/2nd-pillar-tax-win">{chunks}</Link>,
-                }}
-              />
-            )}
+            <ChangeIntro
+              contributionsStopped={contributionsStopped}
+              isDecreasingScenario={isDecreasingScenario}
+              mandateDeadlines={mandateDeadlines}
+            />
           </p>
         </>
       )}
@@ -271,3 +257,54 @@ const Currently = () => (
     <FormattedMessage id="secondPillarPaymentRate.current" />
   </span>
 );
+
+const changeHeading = (
+  contributionsStopped: boolean,
+  isDecreasingScenario: boolean,
+): TranslationKey => {
+  if (contributionsStopped) {
+    return 'secondPillarPaymentRate.contributionChange.notContributing';
+  }
+  return isDecreasingScenario
+    ? 'secondPillarPaymentRate.contributionChange.decrease'
+    : 'secondPillarPaymentRate.contributionChange.increase';
+};
+
+const ChangeIntro = ({
+  contributionsStopped,
+  isDecreasingScenario,
+  mandateDeadlines,
+}: {
+  contributionsStopped: boolean;
+  isDecreasingScenario: boolean;
+  mandateDeadlines: MandateDeadlines | undefined;
+}) => {
+  if (!mandateDeadlines) {
+    return <Shimmer height={24} />;
+  }
+  if (contributionsStopped) {
+    return (
+      <FormattedMessage
+        id="secondPillarPaymentRate.applicationDeadline.notContributing"
+        values={{
+          paymentRateFulfillmentDate: formatDateFromWithYear(
+            mandateDeadlines.paymentRateFulfillmentDate,
+          ),
+        }}
+      />
+    );
+  }
+  return (
+    <FormattedMessage
+      id={
+        isDecreasingScenario
+          ? 'secondPillarPaymentRate.applicationDeadline.decrease'
+          : 'secondPillarPaymentRate.applicationDeadline.increase'
+      }
+      values={{
+        paymentRateFulfillmentDate: formatDateYear(mandateDeadlines.paymentRateFulfillmentDate),
+        a: (chunks: string) => <Link to="/2nd-pillar-tax-win">{chunks}</Link>,
+      }}
+    />
+  );
+};

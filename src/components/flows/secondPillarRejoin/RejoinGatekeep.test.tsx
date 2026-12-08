@@ -36,7 +36,8 @@ describe('When someone who stopped contributing opens a II pillar flow', () => {
   const rejoinHeading = () =>
     screen.findByRole('heading', { name: 'Save in the II pillar again and win on taxes' });
   const secondPillarFlowStart = () => screen.findByText(/Your pension account overview/i);
-  const paymentRateFlowStart = () => screen.findByText('Increase your II pillar tax benefits');
+  const paymentRateFlowStart = () =>
+    screen.findByText('Choose how much you would like to contribute:');
 
   const stoppedContributing = () =>
     userBackend(server, {

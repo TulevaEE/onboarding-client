@@ -14,7 +14,8 @@ import TargetFundSelector from './targetFundSelector';
 import ExactFundSelector from './exactFundSelector';
 import { isTuleva, isTulevaIsin } from '../../../common/utils';
 import AccountStatement from '../../../account/AccountStatement';
-import { useMandateDeadlines } from '../../../common/apiHooks';
+import { useMandateDeadlines, useMe } from '../../../common/apiHooks';
+import { hasStoppedContributing } from '../../../common/secondPillarContributions';
 import { formatDateTime } from '../../../common/dateFormatter';
 import { ErrorResponse, Fund, SourceFund } from '../../../common/apiModels';
 import { SourceSelection } from '../../../exchange/types';
@@ -95,6 +96,8 @@ export const SelectSources = ({
   selectedFutureContributionsFundIsin: string;
 }) => {
   const { data: mandateDeadlines } = useMandateDeadlines();
+  const { data: user } = useMe();
+  const contributionsStopped = hasStoppedContributing(user?.secondPillarContributions);
   const [selectionActive, setSelectionActive] = useState<SelectionActive>(
     SelectionActive.FULL_SELECTION,
   );
@@ -185,12 +188,22 @@ export const SelectSources = ({
         {selectionActive === SelectionActive.FULL_SELECTION ? (
           <div className="mt-3">
             <p>
-              <FormattedMessage id="select.sources.select.all.subtitle" />
+              <FormattedMessage
+                id={
+                  contributionsStopped
+                    ? 'select.sources.select.all.subtitle.notContributing'
+                    : 'select.sources.select.all.subtitle'
+                }
+              />
             </p>
             <p>
               {mandateDeadlines && (
                 <FormattedMessage
-                  id="select.sources.select.all.deadline"
+                  id={
+                    contributionsStopped
+                      ? 'select.sources.select.all.deadline.notContributing'
+                      : 'select.sources.select.all.deadline'
+                  }
                   values={{
                     periodEnding: formatDateTime(mandateDeadlines.periodEnding),
                     b: (chunks: string) => <b className="text-nowrap">{chunks}</b>,

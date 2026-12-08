@@ -5,7 +5,12 @@ import { Route } from 'react-router-dom';
 import { createMemoryHistory, History } from 'history';
 import { createDefaultStore, login, renderWrapped } from '../../../test/utils';
 import { initializeConfiguration } from '../../config/config';
-import { nudgeBackend, useTestBackendsExcept } from '../../../test/backend';
+import {
+  nudgeBackend,
+  rejoinPermissionBackend,
+  userBackend,
+  useTestBackendsExcept,
+} from '../../../test/backend';
 import LoggedInApp from '../../LoggedInApp';
 
 describe('Second pillar payment rate success screen', () => {
@@ -29,6 +34,51 @@ describe('Second pillar payment rate success screen', () => {
   });
 
   const main = () => within(screen.getByRole('main'));
+
+  const paragraphReading = (text: string) => (_: string, element: Element | null) =>
+    element?.tagName === 'P' && element.textContent?.replace(/\s+/g, ' ').trim() === text;
+
+  const showSuccessAfterChoosing6Percent = () => {
+    nudgeBackend(server);
+    initializeComponent();
+    history.push('/2nd-pillar-payment-rate-success', { paymentRate: 6, isDecreased: false });
+  };
+
+  test('tells a contributing saver the rate they contribute from the day it takes effect', async () => {
+    showSuccessAfterChoosing6Percent();
+
+    expect(
+      await main().findByText(
+        paragraphReading(
+          'From January 1, 2025, you will contribute 6% of your gross salary to the II pillar. The change takes effect automatically.',
+        ),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('tells a saver waiting out the five years the rate they will pay once contributions start again, and the day they may rejoin', async () => {
+    userBackend(server, {
+      secondPillarContributions: {
+        contributing: false,
+        restartDate: null,
+        rejoinPossibleFrom: '2099-04-01',
+      },
+    });
+    rejoinPermissionBackend(server, { permitted: false });
+    showSuccessAfterChoosing6Percent();
+
+    expect(
+      await main().findByText(
+        paragraphReading(
+          'You are not paying II pillar contributions at the moment. When they start again, you will pay 6% of your gross salary from January 1, 2025. You can rejoin from April 1, 2099.',
+        ),
+      ),
+    ).toBeInTheDocument();
+    expect(main().getByRole('heading', { name: 'Application finished' })).toBeInTheDocument();
+    expect(
+      main().queryByRole('heading', { name: /^You increased your II\spillar contribution$/ }),
+    ).not.toBeInTheDocument();
+  });
 
   test('keeps a single primary button when a nudge is shown', async () => {
     nudgeBackend(server, { key: 'THIRD_PILLAR_START', tag: 'nudge_third_pillar' });

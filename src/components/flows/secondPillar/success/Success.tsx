@@ -7,11 +7,38 @@ import { SuccessNotice2 } from '../../common/SuccessNotice2/SuccessNotice2';
 import { State } from '../../../../types';
 import { BackToInternetBankButton } from '../../partner/BackToPartner/BackToInternetBankButton';
 import { Nudge } from '../../../common/nudge/Nudge';
+import {
+  RejoinDateAhead,
+  useStoppedContributions,
+} from '../../secondPillarRejoin/StoppedContributions';
 
 interface Props {
   userContributingFuturePayments: boolean;
   userHasTransferredFunds: boolean;
 }
+
+const FuturePayments = () => {
+  const { loading, stopped, rejoinDateAhead } = useStoppedContributions();
+  if (loading) {
+    return null;
+  }
+  if (!stopped) {
+    return (
+      <FormattedMessage
+        id="success.your.payments"
+        values={{
+          b: (chunks: string) => <b>{chunks}</b>,
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <FormattedMessage id="success.your.payments.notContributing" />
+      <RejoinDateAhead date={rejoinDateAhead} />
+    </>
+  );
+};
 
 export const Success: React.FC<Props> = ({
   userContributingFuturePayments,
@@ -23,15 +50,7 @@ export const Success: React.FC<Props> = ({
         <FormattedMessage id="success.done" />
       </h2>
       <p>
-        {userContributingFuturePayments && (
-          <FormattedMessage
-            id="success.your.payments"
-            values={{
-              b: (chunks: string) => <b>{chunks}</b>,
-            }}
-          />
-        )}{' '}
-        <br className="d-none d-md-block" />
+        {userContributingFuturePayments && <FuturePayments />} <br className="d-none d-md-block" />
         {userHasTransferredFunds && (
           <FormattedMessage
             id="success.shares.switched"
