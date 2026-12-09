@@ -994,6 +994,18 @@ describe('III pillar payment with a known tax win headroom', () => {
     expect(screen.queryByRole('progressbar', { name: 'Above the limit' })).not.toBeInTheDocument();
     expect(screen.queryByText(/gets no tax win/)).not.toBeInTheDocument();
   });
+  test('puts a payment with cents wholly above the limit once nothing remains', async () => {
+    thirdPillarTaxHeadroomBackend(server, USED_UP_HEADROOM);
+
+    openApp('/3rd-pillar-payment');
+
+    const input = await amountInput();
+    userEvent.clear(input);
+    userEvent.type(input, '50.75');
+
+    expect(screen.getByRole('progressbar', { name: 'Above the limit' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'This payment' })).not.toBeInTheDocument();
+  });
 });
 
 describe('account page with a known tax win headroom', () => {

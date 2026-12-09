@@ -39,7 +39,7 @@ export const HeadroomMeter = ({
   const filled = useFillsAfterFirstPaint();
 
   const plannedAboveLimit = wholeEurosAboveRemaining(remaining, planned);
-  const plannedWithinLimit = planned - plannedAboveLimit;
+  const plannedWithinLimit = Math.min(planned - plannedAboveLimit, remaining);
   const scale = Math.max(limit, paid + planned);
   const shareOf = (amount: number) => (amount / scale) * 100;
   const goesOverLimit = plannedAboveLimit > 0 || paid > limit;
