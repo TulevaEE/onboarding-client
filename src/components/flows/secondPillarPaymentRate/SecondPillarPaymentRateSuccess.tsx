@@ -5,21 +5,32 @@ import { Location } from 'history';
 import config from 'react-global-configuration';
 import { SuccessNotice } from '../common/SuccessNotice/SuccessNotice';
 import { useMandateDeadlines } from '../../common/apiHooks';
+import { useRateOnDay } from './rateOnDay';
 import { formatDateFromWithYear, formatDateYear } from '../../common/dateFormatter';
 import { Shimmer } from '../../common/shimmer/Shimmer';
 import { TranslationKey } from '../../translations';
 import { Nudge } from '../../common/nudge/Nudge';
 import {
   RejoinDateAhead,
+  restartsBefore,
+  StoppedContributions,
   useStoppedContributions,
 } from '../secondPillarRejoin/StoppedContributions';
 
 export const SecondPillarPaymentRateSuccess: React.FC = () => {
-  const location: Location<{ fulfillmentDate: string; paymentRate: number; isDecreased: boolean }> =
-    useLocation();
-  const { paymentRate, isDecreased } = location.state || {};
+  const location: Location<{
+    fulfillmentDate: string;
+    paymentRate: number;
+    previousPaymentRate?: number | null;
+    isDecreased: boolean;
+  }> = useLocation();
+  const { paymentRate, previousPaymentRate, isDecreased } = location.state || {};
   const { data: mandateDeadlines } = useMandateDeadlines();
   const contributions = useStoppedContributions();
+  const rateOnRestart = useRateOnDay(contributions.restartDate);
+  const waitingForContributionDetails =
+    contributions.loading ||
+    (contributions.stopped && (!mandateDeadlines || rateOnRestart.loading));
 
   return (
     <>
@@ -27,26 +38,19 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
         <h2 className="text-center mt-3">
           <FormattedMessage id={successTitle(contributions.stopped, isDecreased)} />
         </h2>
-        {contributions.loading ? (
+        {waitingForContributionDetails ? (
           <div className="mt-5">
             <Shimmer height={24} />
           </div>
         ) : (
           <p className="mt-5 mb-0">
-            {contributions.stopped ? (
-              <>
-                <FormattedMessage
-                  id="secondPillarPaymentRateSuccess.descriptionNewRate.notContributing"
-                  values={{
-                    paymentRateFulfillmentDate: mandateDeadlines
-                      ? formatDateFromWithYear(mandateDeadlines.paymentRateFulfillmentDate)
-                      : '...',
-                    paymentRate: paymentRate || '...',
-                    b: (chunks: string) => <b>{chunks}</b>,
-                  }}
-                />
-                <RejoinDateAhead date={contributions.rejoinDateAhead} />
-              </>
+            {contributions.stopped && mandateDeadlines ? (
+              <StoppedDescription
+                contributions={contributions}
+                paymentRate={paymentRate}
+                previousPaymentRate={previousPaymentRate ?? rateOnRestart.rate}
+                paymentRateFulfillmentDate={mandateDeadlines.paymentRateFulfillmentDate}
+              />
             ) : (
               <FormattedMessage
                 id={
@@ -75,6 +79,57 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
         </a>
       </SuccessNotice>
       <Nudge context="SECOND_PILLAR_PAYMENT_RATE" />
+    </>
+  );
+};
+
+const bold = (chunks: string) => <b>{chunks}</b>;
+
+const StoppedDescription = ({
+  contributions,
+  paymentRate,
+  previousPaymentRate,
+  paymentRateFulfillmentDate,
+}: {
+  contributions: StoppedContributions;
+  paymentRate: number | undefined;
+  previousPaymentRate: number | null;
+  paymentRateFulfillmentDate: string;
+}) => {
+  const { restartDate } = contributions;
+  if (restartDate && !restartsBefore(restartDate, paymentRateFulfillmentDate)) {
+    return (
+      <FormattedMessage
+        id="secondPillarPaymentRateSuccess.descriptionNewRate.restartAfterNewRate"
+        values={{
+          restartDate: formatDateFromWithYear(restartDate),
+          paymentRate: paymentRate || '...',
+          b: bold,
+        }}
+      />
+    );
+  }
+  if (restartDate && previousPaymentRate !== null) {
+    return (
+      <FormattedMessage
+        id="secondPillarPaymentRateSuccess.descriptionNewRate.restartBeforeNewRate"
+        values={{
+          restartDate: formatDateFromWithYear(restartDate),
+          previousPaymentRate,
+          paymentRateFulfillmentDate: formatDateFromWithYear(paymentRateFulfillmentDate),
+          paymentRate: paymentRate || '...',
+          b: bold,
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <FormattedMessage
+        id="secondPillarPaymentRateSuccess.descriptionNewRate.notContributing"
+        values={{ paymentRate: paymentRate || '...', b: bold }}
+      />
+      <RejoinDateAhead date={contributions.rejoinDateAhead} />
     </>
   );
 };

@@ -6,12 +6,14 @@ import { createMemoryHistory, History } from 'history';
 import { createDefaultStore, login, renderWrapped } from '../../../test/utils';
 import { initializeConfiguration } from '../../config/config';
 import {
+  applicationsBackend,
   nudgeBackend,
   rejoinPermissionBackend,
   userBackend,
   useTestBackendsExcept,
 } from '../../../test/backend';
 import LoggedInApp from '../../LoggedInApp';
+import { Application } from '../../common/apiModels';
 
 describe('Second pillar payment rate success screen', () => {
   const server = setupServer();
@@ -41,8 +43,29 @@ describe('Second pillar payment rate success screen', () => {
   const showSuccessAfterChoosing6Percent = () => {
     nudgeBackend(server);
     initializeComponent();
-    history.push('/2nd-pillar-payment-rate-success', { paymentRate: 6, isDecreased: false });
+    history.push('/2nd-pillar-payment-rate-success', {
+      paymentRate: 6,
+      previousPaymentRate: 2,
+      isDecreased: false,
+    });
   };
+
+  const stoppedContributions = () =>
+    userBackend(server, {
+      secondPillarContributions: {
+        contributing: false,
+        restartDate: null,
+        rejoinPossibleFrom: '2099-04-01',
+      },
+    });
+
+  const pendingRejoinRestartingOn = (fulfillmentDate: string): Application => ({
+    id: 9003,
+    status: 'PENDING',
+    creationTime: '2024-03-20T10:00:00Z',
+    type: 'REJOIN',
+    details: { cancellationDeadline: '2024-03-31T20:59:59.999999999Z', fulfillmentDate },
+  });
 
   test('tells a contributing saver the rate they contribute from the day it takes effect', async () => {
     showSuccessAfterChoosing6Percent();
@@ -57,20 +80,14 @@ describe('Second pillar payment rate success screen', () => {
   });
 
   test('tells a saver waiting out the five years the rate they will pay once contributions start again, and the day they may rejoin', async () => {
-    userBackend(server, {
-      secondPillarContributions: {
-        contributing: false,
-        restartDate: null,
-        rejoinPossibleFrom: '2099-04-01',
-      },
-    });
+    stoppedContributions();
     rejoinPermissionBackend(server, { permitted: false });
     showSuccessAfterChoosing6Percent();
 
     expect(
       await main().findByText(
         paragraphReading(
-          'You are not paying II pillar contributions at the moment. When they start again, you will pay 6% of your gross salary from January 1, 2025. You can rejoin from April 1, 2099.',
+          'You are not paying II pillar contributions at the moment. When they start again, you will pay 6% of your gross salary. You can rejoin from April 1, 2099.',
         ),
       ),
     ).toBeInTheDocument();
@@ -78,6 +95,36 @@ describe('Second pillar payment rate success screen', () => {
     expect(
       main().queryByRole('heading', { name: /^You increased your II\spillar contribution$/ }),
     ).not.toBeInTheDocument();
+  });
+
+  test('tells a saver whose pending rejoin restarts contributions before the new rate that they pay the current rate until then', async () => {
+    stoppedContributions();
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
+    showSuccessAfterChoosing6Percent();
+
+    expect(
+      await main().findByText(
+        paragraphReading(
+          'From September 1, 2024, you will pay 2% of your gross salary, and from January 1, 2025, 6%.',
+        ),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('tells a saver whose pending rejoin restarts contributions after the new rate is on file that they pay the new rate from the restart', async () => {
+    stoppedContributions();
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [pendingRejoinRestartingOn('2025-05-01')]);
+    showSuccessAfterChoosing6Percent();
+
+    expect(
+      await main().findByText(
+        paragraphReading(
+          'From May 1, 2025, you will pay 6% of your gross salary into the II pillar.',
+        ),
+      ),
+    ).toBeInTheDocument();
   });
 
   test('keeps a single primary button when a nudge is shown', async () => {

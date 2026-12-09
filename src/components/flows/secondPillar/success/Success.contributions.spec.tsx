@@ -6,6 +6,7 @@ import { createMemoryHistory } from 'history';
 import { createDefaultStore, login, renderWrapped } from '../../../../test/utils';
 import { initializeConfiguration } from '../../../config/config';
 import {
+  applicationsBackend,
   nudgeBackend,
   rejoinPermissionBackend,
   userBackend,
@@ -45,6 +46,14 @@ describe('2nd pillar success screen after choosing a fund for contributions', ()
 
   const main = () => within(screen.getByRole('main'));
 
+  const neverShows = (text: RegExp) =>
+    main()
+      .findByText(text, undefined, { timeout: 1500 })
+      .then(
+        () => false,
+        () => true,
+      );
+
   test('tells a contributing saver that their contributions go to the chosen fund from the next payment', async () => {
     renderSuccessScreen();
 
@@ -67,7 +76,7 @@ describe('2nd pillar success screen after choosing a fund for contributions', ()
     expect(main().queryByText(/next payment/)).not.toBeInTheDocument();
   });
 
-  test('tells a saver who can never rejoin after a payout that contributions go to the chosen fund once they start again, with no rejoin day', async () => {
+  test('says nothing about future contributions to a saver whose contributions cannot restart after a payout', async () => {
     userBackend(server, { secondPillarContributions: stoppedContributions('2099-04-01') });
     rejoinPermissionBackend(server, {
       permitted: false,
@@ -76,9 +85,33 @@ describe('2nd pillar success screen after choosing a fund for contributions', ()
     renderSuccessScreen();
 
     expect(
+      await main().findByRole('heading', { name: 'Application finished' }),
+    ).toBeInTheDocument();
+    expect(await neverShows(/not paying|contributions will/)).toBe(true);
+  });
+
+  test('tells a saver with a pending rejoin the day their contributions start going to the chosen fund', async () => {
+    userBackend(server, { secondPillarContributions: stoppedContributions('2026-12-01') });
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [
+      {
+        id: 9003,
+        status: 'PENDING',
+        creationTime: '2026-11-20T10:00:00Z',
+        type: 'REJOIN',
+        details: {
+          cancellationDeadline: '2026-11-30T21:59:59.999999999Z',
+          fulfillmentDate: '2027-05-01',
+        },
+      },
+    ]);
+    renderSuccessScreen();
+
+    expect(
       await main().findByText(
-        /^You are not paying II pillar contributions at the moment\. When they start again, they will go to your selected pension fund\./,
+        /^From May 1, 2027, your II\spillar contributions will go to your selected pension fund\./,
       ),
-    ).not.toHaveTextContent(/rejoin/);
+    ).toBeInTheDocument();
+    expect(main().queryByText(/not paying/)).not.toBeInTheDocument();
   });
 });

@@ -14,9 +14,12 @@ import TargetFundSelector from './targetFundSelector';
 import ExactFundSelector from './exactFundSelector';
 import { isTuleva, isTulevaIsin } from '../../../common/utils';
 import AccountStatement from '../../../account/AccountStatement';
-import { useMandateDeadlines, useMe } from '../../../common/apiHooks';
-import { hasStoppedContributing } from '../../../common/secondPillarContributions';
-import { formatDateTime } from '../../../common/dateFormatter';
+import { useMandateDeadlines } from '../../../common/apiHooks';
+import {
+  StoppedContributions,
+  useStoppedContributions,
+} from '../../secondPillarRejoin/StoppedContributions';
+import { formatDateFromWithYear, formatDateTime } from '../../../common/dateFormatter';
 import { ErrorResponse, Fund, SourceFund } from '../../../common/apiModels';
 import { SourceSelection } from '../../../exchange/types';
 import { State } from '../../../../types';
@@ -66,6 +69,24 @@ enum SelectionActive {
   SOME_SELECTION = 'SOME_SELECTION',
 }
 
+const SelectAllSubtitle = ({ contributions }: { contributions: StoppedContributions }) => {
+  if (!contributions.stopped) {
+    return <FormattedMessage id="select.sources.select.all.subtitle" />;
+  }
+  if (contributions.cannotRestart) {
+    return <FormattedMessage id="select.sources.select.all.subtitle.contributionsCannotRestart" />;
+  }
+  if (contributions.restartDate) {
+    return (
+      <FormattedMessage
+        id="select.sources.select.all.subtitle.contributionsRestart"
+        values={{ restartDate: formatDateFromWithYear(contributions.restartDate) }}
+      />
+    );
+  }
+  return <FormattedMessage id="select.sources.select.all.subtitle.notContributing" />;
+};
+
 export const SelectSources = ({
   loadingSourceFunds,
   loadingTargetFunds,
@@ -96,8 +117,7 @@ export const SelectSources = ({
   selectedFutureContributionsFundIsin: string;
 }) => {
   const { data: mandateDeadlines } = useMandateDeadlines();
-  const { data: user } = useMe();
-  const contributionsStopped = hasStoppedContributing(user?.secondPillarContributions);
+  const contributions = useStoppedContributions();
   const [selectionActive, setSelectionActive] = useState<SelectionActive>(
     SelectionActive.FULL_SELECTION,
   );
@@ -187,20 +207,12 @@ export const SelectSources = ({
         </h3>
         {selectionActive === SelectionActive.FULL_SELECTION ? (
           <div className="mt-3">
-            <p>
-              <FormattedMessage
-                id={
-                  contributionsStopped
-                    ? 'select.sources.select.all.subtitle.notContributing'
-                    : 'select.sources.select.all.subtitle'
-                }
-              />
-            </p>
+            <p>{!contributions.loading && <SelectAllSubtitle contributions={contributions} />}</p>
             <p>
               {mandateDeadlines && (
                 <FormattedMessage
                   id={
-                    contributionsStopped
+                    contributions.stopped
                       ? 'select.sources.select.all.deadline.notContributing'
                       : 'select.sources.select.all.deadline'
                   }

@@ -7,6 +7,7 @@ import { SuccessNotice2 } from '../../common/SuccessNotice2/SuccessNotice2';
 import { State } from '../../../../types';
 import { BackToInternetBankButton } from '../../partner/BackToPartner/BackToInternetBankButton';
 import { Nudge } from '../../../common/nudge/Nudge';
+import { formatDateFromWithYear } from '../../../common/dateFormatter';
 import {
   RejoinDateAhead,
   useStoppedContributions,
@@ -18,8 +19,9 @@ interface Props {
 }
 
 const FuturePayments = () => {
-  const { loading, stopped, rejoinDateAhead } = useStoppedContributions();
-  if (loading) {
+  const { loading, stopped, cannotRestart, restartDate, rejoinDateAhead } =
+    useStoppedContributions();
+  if (loading || cannotRestart) {
     return null;
   }
   if (!stopped) {
@@ -29,6 +31,14 @@ const FuturePayments = () => {
         values={{
           b: (chunks: string) => <b>{chunks}</b>,
         }}
+      />
+    );
+  }
+  if (restartDate) {
+    return (
+      <FormattedMessage
+        id="success.your.payments.contributionsRestart"
+        values={{ restartDate: formatDateFromWithYear(restartDate) }}
       />
     );
   }

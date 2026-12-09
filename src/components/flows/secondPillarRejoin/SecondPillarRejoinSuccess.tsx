@@ -2,17 +2,23 @@ import { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Redirect, useLocation } from 'react-router-dom';
 import { ACCOUNT_PATH } from '../../paths';
-import { dayInTallinn, formatDateYear } from '../../common/dateFormatter';
+import { dayInTallinn, formatDateFromWithYear, formatDateYear } from '../../common/dateFormatter';
 import { usePageTitle } from '../../common/usePageTitle';
 import { SuccessNotice } from '../common/SuccessNotice/SuccessNotice';
 import { PaymentRate } from '../secondPillarPaymentRate/types';
 
 const STATE_CONTRIBUTION_PERCENT = 4;
 
+export type CurrentRateUntilNewOne = {
+  currentRate: number;
+  newRateFrom: string;
+};
+
 export type RejoinSummary = {
   contributionStartDate: string;
   cancellationDeadline: string;
   paymentRate: PaymentRate;
+  currentRateUntilNewOne: CurrentRateUntilNewOne | null;
   fundName: string | null;
 };
 
@@ -41,6 +47,7 @@ const RejoinSuccess = ({
   contributionStartDate,
   cancellationDeadline,
   paymentRate,
+  currentRateUntilNewOne,
   fundName,
 }: RejoinSummary) => {
   const { formatMessage } = useIntl();
@@ -61,10 +68,21 @@ const RejoinSuccess = ({
           {formatDateYear(contributionStartDate)}
         </SummaryItem>
         <SummaryItem label={<FormattedMessage id="secondPillarRejoin.paymentRate.label" />}>
-          <FormattedMessage
-            id="secondPillarRejoin.paymentRate.value"
-            values={{ rate: paymentRate }}
-          />
+          {currentRateUntilNewOne ? (
+            <FormattedMessage
+              id="secondPillarRejoin.paymentRate.valueFromDate"
+              values={{
+                previousRate: currentRateUntilNewOne.currentRate,
+                rate: paymentRate,
+                date: formatDateFromWithYear(currentRateUntilNewOne.newRateFrom),
+              }}
+            />
+          ) : (
+            <FormattedMessage
+              id="secondPillarRejoin.paymentRate.value"
+              values={{ rate: paymentRate }}
+            />
+          )}
         </SummaryItem>
         <SummaryItem label={<FormattedMessage id="secondPillarRejoin.success.stateAdds" />}>
           <FormattedMessage

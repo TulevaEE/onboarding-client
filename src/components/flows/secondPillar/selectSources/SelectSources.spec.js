@@ -12,6 +12,8 @@ import AccountStatement from '../../../account/AccountStatement';
 jest.mock('../../../common/apiHooks', () => ({
   useMandateDeadlines: () => ({ data: { periodEnding: '2023-07-31T20:59:59.999999999Z' } }),
   useMe: () => ({ data: undefined }),
+  useRejoinPermission: () => ({ data: undefined }),
+  usePendingApplications: () => ({ data: undefined }),
 }));
 
 describe('Select sources step', () => {

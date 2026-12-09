@@ -581,6 +581,79 @@ describe('When an eligible person rejoins the II pillar', () => {
     expect(document.title).toMatch(/^Rejoining the II\spillar – Tuleva$/);
   });
 
+  test('says the new contribution applies from January and the current one until then, when contributions restart before it', async () => {
+    mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
+    await renderAt('/2nd-pillar-rejoin');
+
+    expect(paymentRateRow()).toHaveTextContent(
+      'Your choice applies from January 1, 2028. Until then you pay 2%, as before.',
+    );
+  });
+
+  test('names the rate on record until January when a pending change would only take effect together with the new choice', async () => {
+    userBackend(server, { secondPillarPaymentRates: { current: 2, pending: 4 } });
+    applicationsBackend(server, [
+      {
+        id: 9005,
+        status: 'PENDING',
+        creationTime: '2026-12-02T10:00:00Z',
+        type: 'PAYMENT_RATE',
+        details: {
+          paymentRate: 4,
+          cancellationDeadline: '2027-11-30T21:59:59.999999999Z',
+          fulfillmentDate: '2028-01-01',
+        },
+      },
+    ]);
+    mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
+    await renderAt('/2nd-pillar-rejoin');
+
+    expect(paymentRateRow()).toHaveTextContent(
+      'Your choice applies from January 1, 2028. Until then you pay 2%, as before.',
+    );
+  });
+
+  test('says in Estonian that the new contribution applies from January and the current one until then', async () => {
+    moment.locale('et');
+    mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
+    render('/2nd-pillar-rejoin', new QueryClient(), 'et');
+
+    expect(await screen.findByRole('group', { name: 'Sinu sissemakse' })).toHaveTextContent(
+      'Valitud sissemakse kehtib alates 1. jaanuarist 2028. Kuni selle ajani maksad senist 2%.',
+    );
+  });
+
+  test('names no waiting time when the contribution chosen is the one on file', async () => {
+    mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
+    await renderAt('/2nd-pillar-rejoin');
+
+    userEvent.click(screen.getByRole('radio', { name: /^2% of gross salary/i }));
+
+    expect(paymentRateRow()).not.toHaveTextContent('Until then');
+  });
+
+  test('names no waiting time when contributions restart once the new contribution already applies', async () => {
+    mandateDeadlinesBackend(server, {
+      ...NOVEMBER_WINDOW,
+      paymentRateFulfillmentDate: '2027-01-01',
+    });
+    await renderAt('/2nd-pillar-rejoin');
+
+    expect(paymentRateRow()).not.toHaveTextContent('Until then');
+  });
+
+  test('summarizes the current contribution until the new one applies, when contributions restart before it', async () => {
+    mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
+    await renderAt('/2nd-pillar-rejoin');
+
+    signApplications();
+
+    expect(await successHeading()).toBeInTheDocument();
+    expect(summaryItems()[1]).toHaveTextContent(
+      'Your contribution 2% of gross salary, 6% from January 1, 2028',
+    );
+  });
+
   test('signing the defaults summarizes what happens from May', async () => {
     await renderAt('/2nd-pillar-rejoin');
 
@@ -1307,6 +1380,10 @@ describe('When an eligible person rejoins the II pillar', () => {
   const MARCH_WINDOW = rejoinWindow('2027-03-31T20:59:59.999999999Z', '2027-09-01');
   const JULY_WINDOW = rejoinWindow('2027-07-31T20:59:59.999999999Z', '2028-01-01');
   const NOVEMBER_WINDOW = rejoinWindow('2026-11-30T21:59:59.999999999Z', '2027-05-01');
+  const MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY: MandateDeadlines = {
+    ...MARCH_WINDOW,
+    paymentRateFulfillmentDate: '2028-01-01',
+  };
   const DEADLINE_JUST_PAST_MIDNIGHT_IN_ESTONIA = rejoinWindow('2026-11-30T22:30:00Z', '2027-05-01');
   const restriction =
     "You can use the money from age 60. After rejoining, you can't stop contributions again or withdraw the money a second time.";

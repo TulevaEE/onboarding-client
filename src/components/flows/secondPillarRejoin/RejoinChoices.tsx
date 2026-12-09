@@ -6,6 +6,8 @@ import { Fees } from '../../common/Percentage/Fees';
 import { Fund } from '../../common/apiModels';
 import { PaymentRate } from '../secondPillarPaymentRate/types';
 import { TranslationKey } from '../../translations';
+import { formatDateFromWithYear } from '../../common/dateFormatter';
+import { CurrentRateUntilNewOne } from './SecondPillarRejoinSuccess';
 import {
   compareFirstPillarWithSecond,
   FirstPillarComparison,
@@ -61,10 +63,12 @@ const TaxWinNote = ({
 export const PaymentRateChoice = ({
   paymentRate,
   taxWinExplanation,
+  currentRateUntilNewOne,
   onChange,
 }: {
   paymentRate: PaymentRate;
   taxWinExplanation: TaxWinExplanation;
+  currentRateUntilNewOne: CurrentRateUntilNewOne | null;
   onChange: (paymentRate: PaymentRate) => void;
 }) => (
   <ChoiceSection
@@ -94,6 +98,17 @@ export const PaymentRateChoice = ({
         <TaxWinNote rate={rate} explanation={taxWinExplanation} />
       </Radio>
     ))}
+    {currentRateUntilNewOne && (
+      <p className="m-0 text-body-secondary">
+        <FormattedMessage
+          id="secondPillarRejoin.paymentRate.appliesFrom"
+          values={{
+            date: formatDateFromWithYear(currentRateUntilNewOne.newRateFrom),
+            currentRate: currentRateUntilNewOne.currentRate,
+          }}
+        />
+      </p>
+    )}
     <PaymentRateNotes paymentRate={paymentRate} />
   </ChoiceSection>
 );
