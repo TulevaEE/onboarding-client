@@ -68,7 +68,7 @@ const taxWinExplanationFor = (user: User | undefined): TaxWinExplanation =>
 
 const RejoinHeader = ({ contributionStartDate }: { contributionStartDate: string }) => (
   <>
-    <h1 className="mb-3 text-balance">
+    <h1 className="mb-3">
       <FormattedMessage id="secondPillarRejoin.heading" />
     </h1>
     <p className="lead mb-5 text-balance">
