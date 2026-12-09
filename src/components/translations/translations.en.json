@@ -3489,6 +3489,7 @@
   "thirdPillarTaxHeadroom.consent.view": "View the consent",
   "thirdPillarTaxHeadroom.consent.fetchFailed": "We could not get your data from the Tax and Customs Board right now. Please try again later.",
   "thirdPillarTaxHeadroom.consent.dueDiligence": "We may also use this data for the customer due diligence the law requires, for example to check your contributions. We make no separate requests for it. Data used for due diligence is kept for 5 years after the client relationship ends, as the law requires.",
+  "thirdPillarTaxHeadroom.consent.consentServiceUnavailable": "The state's consent service is not answering right now. Please try again later.",
   "thirdPillarTaxHeadroom.result.title": "This year you can pay this much more into your III pillar with a tax win",
   "thirdPillarTaxHeadroom.result.refund": "You get {refund} of income tax back on it next year.",
   "thirdPillarTaxHeadroom.result.pay": "Make a payment",

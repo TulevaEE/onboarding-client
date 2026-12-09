@@ -1,14 +1,10 @@
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Redirect, useHistory } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { captureException } from '@sentry/browser';
 import { AuthenticationLoader, ErrorMessage } from '../../common';
 import { createTaxDataConsent, downloadTaxDataConsentDocument } from '../../common/api';
-import {
-  THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY,
-  useThirdPillarTaxHeadroom,
-} from '../../common/apiHooks';
+import { useThirdPillarTaxHeadroom } from '../../common/apiHooks';
 import { TaxDataConsent as TaxDataConsentEntity } from '../../common/apiModels/taxHeadroom';
 import { isSigningWithIdCard } from '../../common/authenticationManager';
 import { Loader } from '../../common/loader/Loader';
@@ -61,17 +57,26 @@ const RequestedTaxData = () => (
 export const TaxDataConsent = () => {
   usePageTitle('pageTitle.thirdPillarTaxHeadroom');
   const history = useHistory();
-  const queryClient = useQueryClient();
-  const { data: headroom, isLoading, isError, isFetching } = useThirdPillarTaxHeadroom();
+  const { data: headroom, isLoading, refetch } = useThirdPillarTaxHeadroom();
   const { startSigning, cancelSigning, signed, loading, challengeCode, error } =
     useSigning<TaxDataConsentEntity>('TAX_DATA_CONSENT');
   const [preparingConsent, setPreparingConsent] = useState(false);
   const [approvedEarlier, setApprovedEarlier] = useState(false);
-  const consent = useRef<TaxDataConsentEntity | null>(null);
+  const [failure, setFailure] = useState<TranslationKey | null>(null);
   const approved = signed || approvedEarlier;
 
-  const fetchTaxData = () =>
-    queryClient.invalidateQueries({ queryKey: THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY });
+  const fetchTaxData = async () => {
+    setFailure(null);
+    const { data } = await refetch();
+    if (!data) {
+      setFailure('thirdPillarTaxHeadroom.consent.fetchFailed');
+    }
+  };
+
+  const failWithUnavailableConsentService = (e: unknown) => {
+    captureException(e);
+    setFailure('thirdPillarTaxHeadroom.consent.consentServiceUnavailable');
+  };
 
   useEffect(() => {
     if (approved) {
@@ -88,14 +93,12 @@ export const TaxDataConsent = () => {
   }
 
   const consentToSign = async () => {
-    if (!consent.current) {
-      consent.current = await createTaxDataConsent();
-    }
-    if (consent.current.status === 'APPROVED') {
+    const consent = await createTaxDataConsent();
+    if (consent.status === 'APPROVED') {
       setApprovedEarlier(true);
       return null;
     }
-    return consent.current;
+    return consent;
   };
 
   const signConsent = async () => {
@@ -104,30 +107,30 @@ export const TaxDataConsent = () => {
       return;
     }
     setPreparingConsent(true);
+    setFailure(null);
     try {
       const unsignedConsent = await consentToSign();
       if (unsignedConsent) {
         await startSigning(unsignedConsent);
       }
     } catch (e) {
-      captureException(e);
+      failWithUnavailableConsentService(e);
     } finally {
       setPreparingConsent(false);
     }
   };
 
   const viewConsent = async () => {
+    setFailure(null);
     try {
       const unsignedConsent = await consentToSign();
       if (unsignedConsent) {
         showPdf(await downloadTaxDataConsentDocument(unsignedConsent.id), CONSENT_FILE_NAME);
       }
     } catch (e) {
-      captureException(e);
+      failWithUnavailableConsentService(e);
     }
   };
-
-  const taxDataUnavailable = approved && isError && !isFetching;
 
   const isSigning = !approved && (preparingConsent || loading || !!challengeCode);
 
@@ -141,7 +144,7 @@ export const TaxDataConsent = () => {
           overlayed
         />
       )}
-      {approved && !taxDataUnavailable && <FetchingTaxData />}
+      {approved && !failure && <FetchingTaxData />}
       {error && <ErrorMessage errors={error.body} onCancel={cancelSigning} overlayed />}
 
       <h1 className="mb-3 text-balance">
@@ -170,9 +173,9 @@ export const TaxDataConsent = () => {
         </button>
       </p>
 
-      {taxDataUnavailable && (
+      {failure && (
         <p className="alert alert-danger mt-4 mb-0" role="alert">
-          <FormattedMessage id="thirdPillarTaxHeadroom.consent.fetchFailed" />
+          <FormattedMessage id={failure} />
         </p>
       )}
 

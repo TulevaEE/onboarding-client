@@ -3578,6 +3578,7 @@
   "thirdPillarTaxHeadroom.consent.view": "Vaata nõusolekut",
   "thirdPillarTaxHeadroom.consent.fetchFailed": "Maksuametist ei õnnestunud praegu andmeid saada. Proovi hiljem uuesti.",
   "thirdPillarTaxHeadroom.consent.dueDiligence": "Võime neid andmeid kasutada ka seadusest tulenevate hoolsusmeetmete kohaldamiseks, näiteks sinu sissemaksete kontrollimiseks. Selleks eraldi päringuid ei tee. Hoolsusmeetmeteks kasutatud andmeid säilitame seaduse järgi 5 aastat pärast kliendisuhte lõppu.",
+  "thirdPillarTaxHeadroom.consent.consentServiceUnavailable": "Riigi nõusolekuteenus ei vasta praegu. Proovi hiljem uuesti.",
   "thirdPillarTaxHeadroom.result.title": "Sel aastal saad maksuvõiduga III sambasse veel maksta",
   "thirdPillarTaxHeadroom.result.refund": "Sellelt saad järgmisel aastal tulumaksu tagasi {refund}.",
   "thirdPillarTaxHeadroom.result.pay": "Teen sissemakse",

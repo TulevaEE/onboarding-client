@@ -13,7 +13,11 @@ import {
   useTestBackends,
   yearlyIncomeBackend,
 } from '../../../test/backend';
-import { mockThirdPillarTaxHeadroom } from '../../../test/backend-responses';
+import {
+  getMobileSignatureResponse,
+  getMobileSignatureStatusResponse,
+  mockThirdPillarTaxHeadroom,
+} from '../../../test/backend-responses';
 import LoggedInApp from '../../LoggedInApp';
 
 const server = setupServer();
@@ -225,6 +229,81 @@ describe('III pillar tax win headroom', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /^We could not get your data from the Tax and Customs Board right now\. Please try again later\.$/,
     );
+  });
+
+  test.each(['Sign the consent', 'View the consent'])(
+    'says when the consent service cannot give the consent to %s',
+    async (button) => {
+      thirdPillarTaxHeadroomBackend(server);
+      server.use(
+        rest.post('http://localhost/v1/tax-data-consents', (req, res, ctx) => res(ctx.status(503))),
+      );
+
+      openApp('/3rd-pillar-tax-headroom');
+
+      userEvent.click(await screen.findByRole('button', { name: button }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /^The state's consent service is not answering right now\. Please try again later\.$/,
+      );
+    },
+  );
+
+  test('asks for a new consent to sign after the consent service rejected the signed one', async () => {
+    let consentsCreated = 0;
+    let approved = false;
+    server.use(
+      rest.post('http://localhost/v1/tax-data-consents', (req, res, ctx) => {
+        consentsCreated += 1;
+        return res(ctx.json({ id: consentsCreated, status: 'AWAITING_SIGNATURE' }));
+      }),
+      rest.put('http://localhost/v1/tax-data-consents/:id/signature/smart-id', (req, res, ctx) =>
+        res(ctx.json(getMobileSignatureResponse())),
+      ),
+      rest.get(
+        'http://localhost/v1/tax-data-consents/1/signature/smart-id/status',
+        (req, res, ctx) => res(ctx.status(422)),
+      ),
+      rest.get(
+        'http://localhost/v1/tax-data-consents/2/signature/smart-id/status',
+        (req, res, ctx) => {
+          approved = true;
+          return res(ctx.json(getMobileSignatureStatusResponse('SIGNATURE')));
+        },
+      ),
+      rest.get('http://localhost/v1/third-pillar/tax-headroom', (req, res, ctx) =>
+        approved ? res(ctx.json(mockThirdPillarTaxHeadroom)) : res(ctx.status(204)),
+      ),
+    );
+
+    openApp('/3rd-pillar-tax-headroom');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Sign the consent' }));
+    userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    userEvent.click(screen.getByRole('button', { name: 'Sign the consent' }));
+
+    expect(await screen.findByRole('heading', { name: ESTIMATE_TITLE })).toBeInTheDocument();
+    expect(consentsCreated).toBe(2);
+  });
+
+  test('stops waiting and says so when no tax data comes back after signing', async () => {
+    taxDataConsentBackend(server, mockThirdPillarTaxHeadroom);
+    server.use(
+      rest.get('http://localhost/v1/third-pillar/tax-headroom', (req, res, ctx) =>
+        res(ctx.status(204)),
+      ),
+    );
+
+    openApp('/3rd-pillar-tax-headroom');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Sign the consent' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^We could not get your data from the Tax and Customs Board right now\. Please try again later\.$/,
+    );
+    expect(
+      screen.queryByText('Asking the Tax and Customs Board for your data'),
+    ).not.toBeInTheDocument();
   });
 
   test('shows how the remaining amount was calculated', async () => {
