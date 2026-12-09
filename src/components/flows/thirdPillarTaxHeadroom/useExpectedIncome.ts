@@ -31,28 +31,35 @@ export const useExpectedIncomeCorrection = () => {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  const sendAfterEarlierSaves = (corrections: Correction[]) => {
+    const thisSaveInOrder = previousSave.current
+      .catch(() => null)
+      .then(() => saveInOrder(corrections));
+    previousSave.current = thisSaveInOrder;
+    return thisSaveInOrder;
+  };
+
   const save = async () => {
     const corrections = unsaved.current;
     unsaved.current = [];
     latestSave.current += 1;
     const thisSave = latestSave.current;
     savesInFlight.current += 1;
-    const thisSaveInOrder = previousSave.current
-      .catch(() => null)
-      .then(() => saveInOrder(corrections));
-    previousSave.current = thisSaveInOrder;
-    const isLastChange = () => thisSave === latestSave.current && unsaved.current.length === 0;
+    const isLatestSave = () => thisSave === latestSave.current;
+    const isLastChange = () => isLatestSave() && unsaved.current.length === 0;
     try {
-      const headroom = await thisSaveInOrder;
-      if (isLastChange()) {
+      const headroom = await sendAfterEarlierSaves(corrections);
+      if (isLatestSave()) {
         queryClient.setQueryData(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY, headroom);
+      }
+      if (isLastChange()) {
         setSaving(false);
       }
     } catch (error) {
       captureException(error);
       queryClient.invalidateQueries(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY);
+      setFailed(true);
       if (isLastChange()) {
-        setFailed(true);
         setSaving(false);
       }
     } finally {
@@ -63,8 +70,10 @@ export const useExpectedIncomeCorrection = () => {
   useEffect(
     () => () => {
       window.clearTimeout(delay.current);
-      if (unsaved.current.length > 0) {
-        save();
+      if (unsaved.current.length > 0 || savesInFlight.current > 0) {
+        sendAfterEarlierSaves(unsaved.current)
+          .catch(captureException)
+          .finally(() => queryClient.invalidateQueries(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY));
       }
     },
     [],

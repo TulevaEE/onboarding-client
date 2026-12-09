@@ -136,24 +136,31 @@ const PaymentCallToAction = ({
   if (figures.remaining <= 0) {
     return null;
   }
-  const className = saving ? 'btn btn-primary disabled' : 'btn btn-primary';
-  if (figures.suggestsRecurringPayment) {
+  const label = figures.suggestsRecurringPayment ? (
+    <FormattedMessage
+      id="thirdPillarTaxHeadroom.result.recurring"
+      values={{ monthly: <Amount amount={figures.monthlyPayment} /> }}
+    />
+  ) : (
+    <FormattedMessage id="thirdPillarTaxHeadroom.result.pay" />
+  );
+  if (saving) {
     return (
-      <Link
-        to={recurringPaymentLocationFor(figures.monthlyPayment)}
-        className={className}
-        aria-disabled={saving}
-      >
-        <FormattedMessage
-          id="thirdPillarTaxHeadroom.result.recurring"
-          values={{ monthly: <Amount amount={figures.monthlyPayment} /> }}
-        />
-      </Link>
+      <button type="button" className="btn btn-primary" disabled>
+        {label}
+      </button>
     );
   }
   return (
-    <Link to={paymentLocationFor(figures.remaining)} className={className} aria-disabled={saving}>
-      <FormattedMessage id="thirdPillarTaxHeadroom.result.pay" />
+    <Link
+      to={
+        figures.suggestsRecurringPayment
+          ? recurringPaymentLocationFor(figures.monthlyPayment)
+          : paymentLocationFor(figures.remaining)
+      }
+      className="btn btn-primary"
+    >
+      {label}
     </Link>
   );
 };

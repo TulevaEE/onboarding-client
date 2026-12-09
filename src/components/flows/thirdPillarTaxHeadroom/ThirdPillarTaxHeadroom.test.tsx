@@ -517,6 +517,114 @@ describe('III pillar tax win headroom', () => {
     await waitFor(() => expect(corrections()).toEqual([{ month: '2026-12', amount: 12500 }]));
   });
 
+  test('shows the figures of a saved income while the next change still waits', async () => {
+    thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
+    const heldSaves: (() => void)[] = [];
+    server.use(
+      rest.put(
+        'http://localhost/v1/third-pillar/tax-headroom/expected-income/:month',
+        async (req, res, ctx) => {
+          await new Promise<void>((release) => heldSaves.push(release));
+          return res(ctx.json(DECEMBER_BONUS_HEADROOM));
+        },
+      ),
+    );
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    openMonths();
+    const december = screen.getByLabelText('Expected income December');
+    userEvent.clear(december);
+    userEvent.type(december, '1250');
+    await waitFor(() => expect(heldSaves).toHaveLength(1));
+    userEvent.type(december, '0');
+    heldSaves[0]();
+
+    expect(await screen.findByText(/^2740\s€$/)).toBeVisible();
+    await waitFor(() => expect(heldSaves).toHaveLength(2));
+    heldSaves[1]();
+  });
+
+  test('says a change could not be saved even when another change is waiting', async () => {
+    thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
+    const heldSaves: (() => void)[] = [];
+    server.use(
+      rest.put(
+        'http://localhost/v1/third-pillar/tax-headroom/expected-income/:month',
+        async (req, res, ctx) => {
+          if (req.params.month === '2026-12') {
+            await new Promise<void>((release) => heldSaves.push(release));
+            return res(ctx.status(500));
+          }
+          return res(ctx.json(DECEMBER_BONUS_HEADROOM));
+        },
+      ),
+    );
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    openMonths();
+    const december = screen.getByLabelText('Expected income December');
+    userEvent.clear(december);
+    userEvent.type(december, '12500');
+    await waitFor(() => expect(heldSaves).toHaveLength(1));
+    const november = screen.getByLabelText('Expected income November');
+    userEvent.clear(november);
+    userEvent.type(november, '3000');
+    heldSaves[0]();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /^We could not save the change\. Please try again\.$/,
+    );
+  });
+
+  test('shows an income changed just before leaving the page on the account page', async () => {
+    let corrected = false;
+    let headroomRequests = 0;
+    let answerCorrection = () => {};
+    const correctionAnswered = new Promise<void>((resolve) => {
+      answerCorrection = resolve;
+    });
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    server.use(
+      rest.get('http://localhost/v1/third-pillar/tax-headroom', async (req, res, ctx) => {
+        headroomRequests += 1;
+        const headroom = corrected ? DECEMBER_BONUS_HEADROOM : mockThirdPillarTaxHeadroom;
+        if (headroomRequests > 1 && !corrected) {
+          await correctionAnswered;
+          await wait(20);
+        }
+        return res(ctx.json(headroom));
+      }),
+      rest.put(
+        'http://localhost/v1/third-pillar/tax-headroom/expected-income/:month',
+        async (req, res, ctx) => {
+          await wait(30);
+          corrected = true;
+          setTimeout(answerCorrection, 0);
+          return res(ctx.json(DECEMBER_BONUS_HEADROOM));
+        },
+      ),
+    );
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    openMonths();
+    const december = screen.getByLabelText('Expected income December');
+    userEvent.clear(december);
+    userEvent.type(december, '12500');
+    userEvent.click(screen.getByRole('link', { name: 'Back to account page' }));
+    expect(await screen.findByText(/in with a tax win$/)).toBeVisible();
+    await wait(200);
+
+    expect(screen.getByText(/in with a tax win$/)).toHaveTextContent(
+      /^This year you can still put about 2740\s€ in with a tax win$/,
+    );
+  });
+
   test('keeps the payment off until the last income change is saved', async () => {
     thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
     const savedAmounts: number[] = [];
@@ -544,12 +652,11 @@ describe('III pillar tax win headroom', () => {
     heldSaves[0]();
     await waitFor(() => expect(heldSaves).toHaveLength(2));
 
-    const pay = screen.getByRole('link', { name: 'Make a payment' });
-    expect(pay).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Make a payment' })).toBeDisabled();
 
     heldSaves[1]();
 
-    await waitFor(() => expect(pay).toHaveAttribute('aria-disabled', 'false'));
+    expect(await screen.findByRole('link', { name: 'Make a payment' })).toBeVisible();
     expect(savedAmounts).toEqual([1250, 12500]);
   });
 
@@ -595,10 +702,7 @@ describe('III pillar tax win headroom', () => {
       setTimeout(resolve, 500);
     });
     expect(yearlyIncomes()).toEqual([]);
-    expect(screen.getByRole('link', { name: 'Make a payment' })).toHaveAttribute(
-      'aria-disabled',
-      'false',
-    );
+    expect(screen.getByRole('link', { name: 'Make a payment' })).toBeVisible();
   });
 
   test('shows the new yearly total once the field it was typed next to loses focus', async () => {
