@@ -1,5 +1,5 @@
 import { setupServer } from 'msw/node';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { createMemoryHistory } from 'history';
 import { createDefaultStore, login, renderWrapped } from '../../../test/utils';
@@ -73,6 +73,11 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     rejoinPermissionBackend(server, { permitted: false });
   });
 
+  const contributionTimeline = async () =>
+    within(await screen.findByRole('list', { name: 'Contribution timeline' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
+
   const waitingIntro =
     /^You are not paying II\spillar contributions at the moment\. Your choice will apply once they start again\.$/;
 
@@ -100,16 +105,18 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     expect(screen.queryByText(/is currently 6%/)).not.toBeInTheDocument();
   });
 
-  test('says contributions restart at the current rate until the new one applies, when the pending rejoin restarts them first', async () => {
+  test('lays out contributions restarting at the current rate and the choice applying later, when the pending rejoin restarts them first', async () => {
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2027-05-01')]);
     openPaymentRatePage(2);
 
     expect(
-      await screen.findByText(
-        /^From May 1, 2027, you will pay your current 2% of gross salary\. Your choice applies from January 1, 2028\.$/,
-      ),
+      await screen.findByText(/^You are not paying II\spillar contributions at the moment\.$/),
     ).toBeInTheDocument();
+    expect(await contributionTimeline()).toEqual([
+      'Contributions start again at 2% of gross salary May 1, 2027',
+      'Your chosen contribution applies January 1, 2028',
+    ]);
   });
 
   test('restarts contributions at the rate on record when a pending change would only take effect together with the new choice', async () => {
@@ -121,10 +128,12 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     openPaymentRatePage(2, 4);
 
     expect(
-      await screen.findByText(
-        /^From May 1, 2027, you will pay your current 2% of gross salary\. Your choice applies from January 1, 2028\.$/,
-      ),
+      await screen.findByText(/^You are not paying II\spillar contributions at the moment\.$/),
     ).toBeInTheDocument();
+    expect(await contributionTimeline()).toEqual([
+      'Contributions start again at 2% of gross salary May 1, 2027',
+      'Your chosen contribution applies January 1, 2028',
+    ]);
   });
 
   test('restarts contributions at a pending rate that takes effect before them', async () => {
@@ -136,10 +145,12 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     openPaymentRatePage(2, 4);
 
     expect(
-      await screen.findByText(
-        /^From May 1, 2027, you will pay your current 4% of gross salary\. Your choice applies from January 1, 2028\.$/,
-      ),
+      await screen.findByText(/^You are not paying II\spillar contributions at the moment\.$/),
     ).toBeInTheDocument();
+    expect(await contributionTimeline()).toEqual([
+      'Contributions start again at 4% of gross salary May 1, 2027',
+      'Your chosen contribution applies January 1, 2028',
+    ]);
   });
 
   test('says the choice applies from the first contribution, when the pending rejoin restarts them after the new rate is on file', async () => {

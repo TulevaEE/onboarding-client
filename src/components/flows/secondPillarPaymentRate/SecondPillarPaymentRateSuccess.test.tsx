@@ -97,19 +97,20 @@ describe('Second pillar payment rate success screen', () => {
     ).not.toBeInTheDocument();
   });
 
-  test('tells a saver whose pending rejoin restarts contributions before the new rate that they pay the current rate until then', async () => {
+  test('lays out the current rate from the restart and the new one later, when the pending rejoin restarts contributions first', async () => {
     stoppedContributions();
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
     showSuccessAfterChoosing6Percent();
 
     expect(
-      await main().findByText(
-        paragraphReading(
-          'From September 1, 2024, you will pay 2% of your gross salary, and from January 1, 2025, 6%.',
-        ),
-      ),
-    ).toBeInTheDocument();
+      within(await main().findByRole('list', { name: 'Contribution timeline' }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual([
+      'Contributions start again at 2% of gross salary September 1, 2024',
+      'New contribution: 6% of gross salary January 1, 2025',
+    ]);
   });
 
   test('tells a saver whose pending rejoin restarts contributions after the new rate is on file that they pay the new rate from the restart', async () => {

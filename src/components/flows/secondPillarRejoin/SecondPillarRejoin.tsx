@@ -218,7 +218,11 @@ const RejoinApplication = ({
     rateOnRestart !== null &&
     rateOnRestart !== paymentRate &&
     restartsBefore(contributionStartDate, paymentRateFulfillmentDate)
-      ? { currentRate: rateOnRestart, newRateFrom: paymentRateFulfillmentDate }
+      ? {
+          restartDate: contributionStartDate,
+          currentRate: rateOnRestart,
+          newRateFrom: paymentRateFulfillmentDate,
+        }
       : null;
   const isFundChosen = fundIsin !== null;
   const isChangingFund = isFundChosen && fundIsin !== activeFundIsin;

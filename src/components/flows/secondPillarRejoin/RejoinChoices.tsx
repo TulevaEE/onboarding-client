@@ -6,7 +6,11 @@ import { Fees } from '../../common/Percentage/Fees';
 import { Fund } from '../../common/apiModels';
 import { PaymentRate } from '../secondPillarPaymentRate/types';
 import { TranslationKey } from '../../translations';
-import { formatDateFromWithYear } from '../../common/dateFormatter';
+import {
+  ContributionTimeline,
+  NewRateStep,
+  RestartStep,
+} from '../secondPillarPaymentRate/ContributionTimeline';
 import { CurrentRateUntilNewOne } from './SecondPillarRejoinSuccess';
 import {
   compareFirstPillarWithSecond,
@@ -99,15 +103,13 @@ export const PaymentRateChoice = ({
       </Radio>
     ))}
     {currentRateUntilNewOne && (
-      <p className="m-0 text-body-secondary">
-        <FormattedMessage
-          id="secondPillarRejoin.paymentRate.appliesFrom"
-          values={{
-            date: formatDateFromWithYear(currentRateUntilNewOne.newRateFrom),
-            currentRate: currentRateUntilNewOne.currentRate,
-          }}
+      <ContributionTimeline className="mb-0">
+        <RestartStep
+          date={currentRateUntilNewOne.restartDate}
+          rate={currentRateUntilNewOne.currentRate}
         />
-      </p>
+        <NewRateStep date={currentRateUntilNewOne.newRateFrom} rate={paymentRate} />
+      </ContributionTimeline>
     )}
     <PaymentRateNotes paymentRate={paymentRate} />
   </ChoiceSection>

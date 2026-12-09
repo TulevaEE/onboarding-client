@@ -17,6 +17,7 @@ import {
 } from '../secondPillarRejoin/StoppedContributions';
 import { MandateDeadlines } from '../../common/apiModels';
 import { useRateOnDay } from './rateOnDay';
+import { ContributionTimeline, NewRateStep, RestartStep } from './ContributionTimeline';
 import { TranslationKey } from '../../translations';
 import { PaymentRateNudge } from '../../common/apiModels/nudge';
 import { postPaymentRateRedirectDismissal } from '../../common/api';
@@ -163,14 +164,14 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
           <h1 className="mb-3">
             <FormattedMessage id={changeHeading(contributions.stopped, isDecreasingScenario)} />
           </h1>
-          <p className="mb-5">
+          <div className="mb-5">
             <ChangeIntro
               contributions={contributions}
               rateOnRestart={rateOnRestart.rate}
               isDecreasingScenario={isDecreasingScenario}
               mandateDeadlines={mandateDeadlines}
             />
-          </p>
+          </div>
         </>
       )}
       <p className="mb-4">
@@ -307,25 +308,32 @@ const StoppedIntro = ({
 }) => {
   if (restartDate && !restartsBefore(restartDate, paymentRateFulfillmentDate)) {
     return (
-      <FormattedMessage
-        id="secondPillarPaymentRate.applicationDeadline.restartAfterNewRate"
-        values={{ restartDate: formatDateFromWithYear(restartDate) }}
-      />
+      <p className="m-0">
+        <FormattedMessage
+          id="secondPillarPaymentRate.applicationDeadline.restartAfterNewRate"
+          values={{ restartDate: formatDateFromWithYear(restartDate) }}
+        />
+      </p>
     );
   }
   if (restartDate && rateOnRestart !== null) {
     return (
-      <FormattedMessage
-        id="secondPillarPaymentRate.applicationDeadline.restartBeforeNewRate"
-        values={{
-          restartDate: formatDateFromWithYear(restartDate),
-          currentRate: rateOnRestart,
-          paymentRateFulfillmentDate: formatDateFromWithYear(paymentRateFulfillmentDate),
-        }}
-      />
+      <>
+        <p className="mb-4">
+          <FormattedMessage id="secondPillarPaymentRate.applicationDeadline.restartBeforeNewRate" />
+        </p>
+        <ContributionTimeline className="mb-0">
+          <RestartStep date={restartDate} rate={rateOnRestart} />
+          <NewRateStep date={paymentRateFulfillmentDate} rate={null} />
+        </ContributionTimeline>
+      </>
     );
   }
-  return <FormattedMessage id="secondPillarPaymentRate.applicationDeadline.notContributing" />;
+  return (
+    <p className="m-0">
+      <FormattedMessage id="secondPillarPaymentRate.applicationDeadline.notContributing" />
+    </p>
+  );
 };
 
 const ChangeIntro = ({
@@ -352,16 +360,18 @@ const ChangeIntro = ({
     );
   }
   return (
-    <FormattedMessage
-      id={
-        isDecreasingScenario
-          ? 'secondPillarPaymentRate.applicationDeadline.decrease'
-          : 'secondPillarPaymentRate.applicationDeadline.increase'
-      }
-      values={{
-        paymentRateFulfillmentDate: formatDateYear(mandateDeadlines.paymentRateFulfillmentDate),
-        a: (chunks: string) => <Link to="/2nd-pillar-tax-win">{chunks}</Link>,
-      }}
-    />
+    <p className="m-0">
+      <FormattedMessage
+        id={
+          isDecreasingScenario
+            ? 'secondPillarPaymentRate.applicationDeadline.decrease'
+            : 'secondPillarPaymentRate.applicationDeadline.increase'
+        }
+        values={{
+          paymentRateFulfillmentDate: formatDateYear(mandateDeadlines.paymentRateFulfillmentDate),
+          a: (chunks: string) => <Link to="/2nd-pillar-tax-win">{chunks}</Link>,
+        }}
+      />
+    </p>
   );
 };

@@ -6,6 +6,7 @@ import config from 'react-global-configuration';
 import { SuccessNotice } from '../common/SuccessNotice/SuccessNotice';
 import { useMandateDeadlines } from '../../common/apiHooks';
 import { useRateOnDay } from './rateOnDay';
+import { ContributionTimeline, NewRateStep, RestartStep } from './ContributionTimeline';
 import { formatDateFromWithYear, formatDateYear } from '../../common/dateFormatter';
 import { Shimmer } from '../../common/shimmer/Shimmer';
 import { TranslationKey } from '../../translations';
@@ -43,7 +44,7 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
             <Shimmer height={24} />
           </div>
         ) : (
-          <p className="mt-5 mb-0">
+          <div className="mt-5">
             {contributions.stopped && mandateDeadlines ? (
               <StoppedDescription
                 contributions={contributions}
@@ -52,23 +53,25 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
                 paymentRateFulfillmentDate={mandateDeadlines.paymentRateFulfillmentDate}
               />
             ) : (
-              <FormattedMessage
-                id={
-                  isDecreased
-                    ? 'secondPillarPaymentRateSuccess.descriptionNewRate.decrease'
-                    : 'secondPillarPaymentRateSuccess.descriptionNewRate.increase'
-                }
-                values={{
-                  paymentRateFulfillmentDate:
-                    formatDateYear(mandateDeadlines?.paymentRateFulfillmentDate) || '...',
-                  paymentRate: paymentRate || '...',
-                  paymentRateDeadline:
-                    formatDateYear(mandateDeadlines?.paymentRateDeadline) || '...',
-                  b: (chunks: string) => <b>{chunks}</b>,
-                }}
-              />
+              <p className="mb-0">
+                <FormattedMessage
+                  id={
+                    isDecreased
+                      ? 'secondPillarPaymentRateSuccess.descriptionNewRate.decrease'
+                      : 'secondPillarPaymentRateSuccess.descriptionNewRate.increase'
+                  }
+                  values={{
+                    paymentRateFulfillmentDate:
+                      formatDateYear(mandateDeadlines?.paymentRateFulfillmentDate) || '...',
+                    paymentRate: paymentRate || '...',
+                    paymentRateDeadline:
+                      formatDateYear(mandateDeadlines?.paymentRateDeadline) || '...',
+                    b: (chunks: string) => <b>{chunks}</b>,
+                  }}
+                />
+              </p>
             )}
-          </p>
+          </div>
         )}
 
         <a
@@ -99,38 +102,36 @@ const StoppedDescription = ({
   const { restartDate } = contributions;
   if (restartDate && !restartsBefore(restartDate, paymentRateFulfillmentDate)) {
     return (
-      <FormattedMessage
-        id="secondPillarPaymentRateSuccess.descriptionNewRate.restartAfterNewRate"
-        values={{
-          restartDate: formatDateFromWithYear(restartDate),
-          paymentRate: paymentRate || '...',
-          b: bold,
-        }}
-      />
+      <p className="mb-0">
+        <FormattedMessage
+          id="secondPillarPaymentRateSuccess.descriptionNewRate.restartAfterNewRate"
+          values={{
+            restartDate: formatDateFromWithYear(restartDate),
+            paymentRate: paymentRate || '...',
+            b: bold,
+          }}
+        />
+      </p>
     );
   }
-  if (restartDate && previousPaymentRate !== null) {
+  if (restartDate && previousPaymentRate !== null && paymentRate) {
     return (
-      <FormattedMessage
-        id="secondPillarPaymentRateSuccess.descriptionNewRate.restartBeforeNewRate"
-        values={{
-          restartDate: formatDateFromWithYear(restartDate),
-          previousPaymentRate,
-          paymentRateFulfillmentDate: formatDateFromWithYear(paymentRateFulfillmentDate),
-          paymentRate: paymentRate || '...',
-          b: bold,
-        }}
-      />
+      <div className="text-start mx-auto" style={{ maxWidth: '26rem' }}>
+        <ContributionTimeline className="mb-0">
+          <RestartStep date={restartDate} rate={previousPaymentRate} />
+          <NewRateStep date={paymentRateFulfillmentDate} rate={paymentRate} />
+        </ContributionTimeline>
+      </div>
     );
   }
   return (
-    <>
+    <p className="mb-0">
       <FormattedMessage
         id="secondPillarPaymentRateSuccess.descriptionNewRate.notContributing"
         values={{ paymentRate: paymentRate || '...', b: bold }}
       />
       <RejoinDateAhead date={contributions.rejoinDateAhead} />
-    </>
+    </p>
   );
 };
 

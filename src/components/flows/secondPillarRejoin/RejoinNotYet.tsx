@@ -89,7 +89,7 @@ export const RejoinNotYet = ({ filingOpens }: { filingOpens: string }) => {
   return (
     <RejoinRefused
       details={
-        <Timeline label={formatMessage({ id: 'secondPillarRejoin.notYet.timeline' })}>
+        <Timeline label={formatMessage({ id: 'secondPillarRejoin.timeline' })}>
           <TimelineStep
             tense="past"
             caption={<FormattedMessage id="secondPillarRejoin.notYet.left" />}

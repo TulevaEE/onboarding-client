@@ -2,7 +2,9 @@ import { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Redirect, useLocation } from 'react-router-dom';
 import { ACCOUNT_PATH } from '../../paths';
-import { dayInTallinn, formatDateFromWithYear, formatDateYear } from '../../common/dateFormatter';
+import { dayInTallinn, formatDateYear } from '../../common/dateFormatter';
+import { Timeline, TimelineStep } from '../../common/timeline/Timeline';
+import { NewRateStep, RestartStep } from '../secondPillarPaymentRate/ContributionTimeline';
 import { usePageTitle } from '../../common/usePageTitle';
 import { SuccessNotice } from '../common/SuccessNotice/SuccessNotice';
 import { PaymentRate } from '../secondPillarPaymentRate/types';
@@ -10,6 +12,7 @@ import { PaymentRate } from '../secondPillarPaymentRate/types';
 const STATE_CONTRIBUTION_PERCENT = 4;
 
 export type CurrentRateUntilNewOne = {
+  restartDate: string;
   currentRate: number;
   newRateFrom: string;
 };
@@ -57,33 +60,27 @@ const RejoinSuccess = ({
       <h2 className="text-center mt-3">
         <FormattedMessage id="secondPillarRejoin.success.heading" />
       </h2>
+      <div className="text-start mx-auto mt-4" style={{ maxWidth: '26rem' }}>
+        <Timeline label={formatMessage({ id: 'secondPillarRejoin.timeline' })} className="mb-4">
+          <TimelineStep
+            tense="future"
+            caption={<FormattedMessage id="secondPillarRejoin.success.lastDayToCancel" />}
+            date={formatDateYear(dayInTallinn(cancellationDeadline))}
+          />
+          <RestartStep
+            date={contributionStartDate}
+            rate={currentRateUntilNewOne?.currentRate ?? paymentRate}
+          />
+          {currentRateUntilNewOne && (
+            <NewRateStep date={currentRateUntilNewOne.newRateFrom} rate={paymentRate} />
+          )}
+        </Timeline>
+      </div>
       <ul
-        className="list-unstyled text-start mx-auto mt-4 mb-0"
+        className="list-unstyled text-start mx-auto mb-0"
         style={{ maxWidth: '26rem' }}
         aria-label={formatMessage({ id: 'secondPillarRejoin.success.summary' })}
       >
-        <SummaryItem
-          label={<FormattedMessage id="secondPillarRejoin.success.contributionsStart" />}
-        >
-          {formatDateYear(contributionStartDate)}
-        </SummaryItem>
-        <SummaryItem label={<FormattedMessage id="secondPillarRejoin.paymentRate.label" />}>
-          {currentRateUntilNewOne ? (
-            <FormattedMessage
-              id="secondPillarRejoin.paymentRate.valueFromDate"
-              values={{
-                previousRate: currentRateUntilNewOne.currentRate,
-                rate: paymentRate,
-                date: formatDateFromWithYear(currentRateUntilNewOne.newRateFrom),
-              }}
-            />
-          ) : (
-            <FormattedMessage
-              id="secondPillarRejoin.paymentRate.value"
-              values={{ rate: paymentRate }}
-            />
-          )}
-        </SummaryItem>
         <SummaryItem label={<FormattedMessage id="secondPillarRejoin.success.stateAdds" />}>
           <FormattedMessage
             id="secondPillarRejoin.paymentRate.value"
@@ -97,10 +94,7 @@ const RejoinSuccess = ({
         )}
       </ul>
       <p className="mx-auto mt-4 mb-0 text-pretty" style={{ maxWidth: '26rem' }}>
-        <FormattedMessage
-          id="secondPillarRejoin.success.cancellation"
-          values={{ deadline: formatDateYear(dayInTallinn(cancellationDeadline)) }}
-        />
+        <FormattedMessage id="secondPillarRejoin.success.cancellation" />
       </p>
     </SuccessNotice>
   );
