@@ -107,8 +107,7 @@ export const SecondPillarRejoin = () => {
     isLoadingSourceFunds ||
     isLoadingUser ||
     !hasCheckedPendingApplications ||
-    isAskingPensionikeskus ||
-    rateOnRestart.loading
+    isAskingPensionikeskus
   ) {
     return <Loader className="align-middle my-4" />;
   }

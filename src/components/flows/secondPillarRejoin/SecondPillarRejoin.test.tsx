@@ -602,6 +602,21 @@ describe('When an eligible person rejoins the II pillar', () => {
     );
   });
 
+  test('shows the form without waiting for the date of a pending rate change', async () => {
+    userBackend(server, { secondPillarPaymentRates: { current: 2, pending: 4 } });
+    server.use(
+      rest.get('http://localhost/v1/applications', (req, res, ctx) =>
+        req.url.searchParams.get('status') === 'COMPLETE'
+          ? res(ctx.delay('infinite'))
+          : res(ctx.json([])),
+      ),
+    );
+
+    await renderAt('/2nd-pillar-rejoin');
+
+    expect(paymentRateRow()).toBeInTheDocument();
+  });
+
   test('names the rate on record until January when a pending change would only take effect together with the new choice', async () => {
     userBackend(server, { secondPillarPaymentRates: { current: 2, pending: 4 } });
     applicationsBackend(server, [

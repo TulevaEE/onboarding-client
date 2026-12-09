@@ -3470,7 +3470,8 @@
   "secondPillarFunds.feeBase.standard": "for every 10 000 € in the fund",
   "secondPillarFunds.feeBase.savings": "on all your current II pillar savings",
   "contributionTimeline.label": "Contribution timeline",
-  "contributionTimeline.restart": "Contributions start again at {rate}% of gross salary",
-  "contributionTimeline.newRate": "New contribution: {rate}% of gross salary",
-  "contributionTimeline.yourChoice": "Your chosen contribution applies"
+  "contributionTimeline.restart": "Contributions start again at {rate}% of gross salary",
+  "contributionTimeline.newRate": "New contribution: {rate}% of gross salary",
+  "contributionTimeline.yourChoice": "Your chosen contribution applies",
+  "contributionTimeline.restartWithoutRate": "Contributions start again"
 }

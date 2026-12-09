@@ -132,11 +132,12 @@ export function usePendingApplications(
   });
 }
 
-export function useCompletedApplications() {
+export function useCompletedApplications(options: { retryOnMount?: boolean } = {}) {
   return useQuery({
     queryKey: ['completedApplications'],
     queryFn: () => getCompletedApplications(),
     retry: 1,
+    ...options,
   });
 }
 

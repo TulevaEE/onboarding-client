@@ -1,5 +1,7 @@
 import React from 'react';
+import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { createMemoryHistory, History } from 'history';
@@ -19,11 +21,11 @@ describe('Second pillar payment rate success screen', () => {
   const server = setupServer();
   let history: History;
 
-  function initializeComponent() {
+  function initializeComponent(queryClient = new QueryClient()) {
     history = createMemoryHistory();
     const store = createDefaultStore(history as any);
     login(store);
-    renderWrapped(<Route path="" component={LoggedInApp} />, history as any, store);
+    renderWrapped(<Route path="" component={LoggedInApp} />, history as any, store, queryClient);
   }
 
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -95,6 +97,52 @@ describe('Second pillar payment rate success screen', () => {
     expect(
       main().queryByRole('heading', { name: /^You increased your II\spillar contribution$/ }),
     ).not.toBeInTheDocument();
+  });
+
+  test('names one rate from the restart when the rate chosen is the one paid from then anyway', async () => {
+    stoppedContributions();
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
+    nudgeBackend(server);
+    initializeComponent();
+    history.push('/2nd-pillar-payment-rate-success', {
+      paymentRate: 6,
+      previousPaymentRate: 6,
+      isDecreased: false,
+    });
+
+    expect(
+      await main().findByText(
+        paragraphReading(
+          'From September 1, 2024, you will pay 6% of your gross salary into the II pillar.',
+        ),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('tells a waiting leaver their new rate even when the deadlines cannot be loaded', async () => {
+    stoppedContributions();
+    rejoinPermissionBackend(server, { permitted: false });
+    server.use(
+      rest.get('http://localhost/v1/mandate-deadlines', (req, res, ctx) =>
+        res(ctx.status(500), ctx.json({})),
+      ),
+    );
+    nudgeBackend(server);
+    initializeComponent(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+    history.push('/2nd-pillar-payment-rate-success', {
+      paymentRate: 6,
+      previousPaymentRate: 2,
+      isDecreased: false,
+    });
+
+    expect(
+      await main().findByText(
+        paragraphReading(
+          'You are not paying II pillar contributions at the moment. When they start again, you will pay 6% of your gross salary. You can rejoin from April 1, 2099.',
+        ),
+      ),
+    ).toBeInTheDocument();
   });
 
   test('lays out the current rate from the restart and the new one later, when the pending rejoin restarts contributions first', async () => {

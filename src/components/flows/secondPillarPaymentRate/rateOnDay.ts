@@ -7,10 +7,13 @@ export const useRateOnDay = (day: string | null): RateOnDay => {
   const { data: user, isInitialLoading } = useMe();
   const current = user?.secondPillarPaymentRates?.current ?? null;
   const pending = user?.secondPillarPaymentRates?.pending ?? current;
-  const change = usePaymentRateChange({
-    currentPaymentRate: current ?? 0,
-    pendingPaymentRate: pending ?? 0,
-  });
+  const change = usePaymentRateChange(
+    {
+      currentPaymentRate: current ?? 0,
+      pendingPaymentRate: pending ?? 0,
+    },
+    { retryOnMount: false },
+  );
 
   if (current === null) {
     return { loading: isInitialLoading, rate: null };

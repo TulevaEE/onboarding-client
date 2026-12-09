@@ -31,7 +31,9 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
   const rateOnRestart = useRateOnDay(contributions.restartDate);
   const waitingForContributionDetails =
     contributions.loading ||
-    (contributions.stopped && (!mandateDeadlines || rateOnRestart.loading));
+    (contributions.stopped &&
+      contributions.restartDate !== null &&
+      (!mandateDeadlines || rateOnRestart.loading));
 
   return (
     <>
@@ -45,12 +47,12 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
           </div>
         ) : (
           <div className="mt-5">
-            {contributions.stopped && mandateDeadlines ? (
+            {contributions.stopped ? (
               <StoppedDescription
                 contributions={contributions}
                 paymentRate={paymentRate}
                 previousPaymentRate={previousPaymentRate ?? rateOnRestart.rate}
-                paymentRateFulfillmentDate={mandateDeadlines.paymentRateFulfillmentDate}
+                paymentRateFulfillmentDate={mandateDeadlines?.paymentRateFulfillmentDate}
               />
             ) : (
               <p className="mb-0">
@@ -97,10 +99,24 @@ const StoppedDescription = ({
   contributions: StoppedContributions;
   paymentRate: number | undefined;
   previousPaymentRate: number | null;
-  paymentRateFulfillmentDate: string;
+  paymentRateFulfillmentDate: string | undefined;
 }) => {
   const { restartDate } = contributions;
-  if (restartDate && !restartsBefore(restartDate, paymentRateFulfillmentDate)) {
+  if (!restartDate || !paymentRateFulfillmentDate) {
+    return (
+      <p className="mb-0">
+        <FormattedMessage
+          id="secondPillarPaymentRateSuccess.descriptionNewRate.notContributing"
+          values={{ paymentRate: paymentRate || '...', b: bold }}
+        />
+        <RejoinDateAhead date={contributions.rejoinDateAhead} />
+      </p>
+    );
+  }
+  if (
+    !restartsBefore(restartDate, paymentRateFulfillmentDate) ||
+    previousPaymentRate === paymentRate
+  ) {
     return (
       <p className="mb-0">
         <FormattedMessage
@@ -114,24 +130,13 @@ const StoppedDescription = ({
       </p>
     );
   }
-  if (restartDate && previousPaymentRate !== null && paymentRate) {
-    return (
-      <div className="text-start mx-auto" style={{ maxWidth: '26rem' }}>
-        <ContributionTimeline className="mb-0">
-          <RestartStep date={restartDate} rate={previousPaymentRate} />
-          <NewRateStep date={paymentRateFulfillmentDate} rate={paymentRate} />
-        </ContributionTimeline>
-      </div>
-    );
-  }
   return (
-    <p className="mb-0">
-      <FormattedMessage
-        id="secondPillarPaymentRateSuccess.descriptionNewRate.notContributing"
-        values={{ paymentRate: paymentRate || '...', b: bold }}
-      />
-      <RejoinDateAhead date={contributions.rejoinDateAhead} />
-    </p>
+    <div className="text-start mx-auto" style={{ maxWidth: '26rem' }}>
+      <ContributionTimeline className="mb-0">
+        <RestartStep date={restartDate} rate={previousPaymentRate} />
+        <NewRateStep date={paymentRateFulfillmentDate} rate={paymentRate ?? null} />
+      </ContributionTimeline>
+    </div>
   );
 };
 

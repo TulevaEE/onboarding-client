@@ -3559,7 +3559,8 @@
   "secondPillarFunds.feeBase.standard": "iga fondis oleva 10 000 € kohta",
   "secondPillarFunds.feeBase.savings": "kogu sinu praeguse II samba vara pealt",
   "contributionTimeline.label": "Sissemaksete ajajoon",
-  "contributionTimeline.restart": "Sissemaksed algavad uuesti, {rate}% brutopalgast",
-  "contributionTimeline.newRate": "Uus sissemakse: {rate}% brutopalgast",
-  "contributionTimeline.yourChoice": "Hakkab kehtima sinu valitud sissemakse"
+  "contributionTimeline.restart": "Sissemaksed algavad uuesti, {rate}% brutopalgast",
+  "contributionTimeline.newRate": "Uus sissemakse: {rate}% brutopalgast",
+  "contributionTimeline.yourChoice": "Hakkab kehtima sinu valitud sissemakse",
+  "contributionTimeline.restartWithoutRate": "Sissemaksed algavad uuesti"
 }

@@ -316,7 +316,7 @@ const StoppedIntro = ({
       </p>
     );
   }
-  if (restartDate && rateOnRestart !== null) {
+  if (restartDate) {
     return (
       <>
         <p className="mb-4">

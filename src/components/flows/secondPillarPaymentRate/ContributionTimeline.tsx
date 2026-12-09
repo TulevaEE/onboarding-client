@@ -3,10 +3,16 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Timeline, TimelineStep } from '../../common/timeline/Timeline';
 import { formatDateYear } from '../../common/dateFormatter';
 
-export const RestartStep = ({ date, rate }: { date: string; rate: number }) => (
+export const RestartStep = ({ date, rate }: { date: string; rate: number | null }) => (
   <TimelineStep
     tense="future"
-    caption={<FormattedMessage id="contributionTimeline.restart" values={{ rate }} />}
+    caption={
+      rate === null ? (
+        <FormattedMessage id="contributionTimeline.restartWithoutRate" />
+      ) : (
+        <FormattedMessage id="contributionTimeline.restart" values={{ rate }} />
+      )
+    }
     date={formatDateYear(date)}
   />
 );

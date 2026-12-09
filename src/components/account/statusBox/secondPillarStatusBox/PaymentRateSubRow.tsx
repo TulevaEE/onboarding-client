@@ -20,12 +20,12 @@ export type PaymentRateChange =
   | { state: 'DATED'; fulfillmentDate: string }
   | { state: 'UNDATED' };
 
-export const usePaymentRateChange = ({
-  currentPaymentRate,
-  pendingPaymentRate,
-}: PaymentRates): PaymentRateChange => {
-  const pending = usePendingApplications();
-  const realised = useCompletedApplications();
+export const usePaymentRateChange = (
+  { currentPaymentRate, pendingPaymentRate }: PaymentRates,
+  queryOptions: { retryOnMount?: boolean } = {},
+): PaymentRateChange => {
+  const pending = usePendingApplications(queryOptions);
+  const realised = useCompletedApplications(queryOptions);
 
   if (pendingPaymentRate === currentPaymentRate) {
     return { state: 'NONE' };

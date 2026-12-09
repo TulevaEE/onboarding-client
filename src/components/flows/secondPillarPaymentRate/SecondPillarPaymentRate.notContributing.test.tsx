@@ -1,4 +1,6 @@
+import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { createMemoryHistory } from 'history';
@@ -19,7 +21,11 @@ import { PaymentRate } from './types';
 describe('When a saver who pays no II pillar contributions opens the payment rate page', () => {
   const server = setupServer();
 
-  function openPaymentRatePage(currentRate: PaymentRate, pendingRate: PaymentRate | null = null) {
+  function openPaymentRatePage(
+    currentRate: PaymentRate,
+    pendingRate: PaymentRate | null = null,
+    queryClient = new QueryClient(),
+  ) {
     userBackend(server, {
       secondPillarPaymentRates: { current: currentRate, pending: pendingRate },
       secondPillarContributions: {
@@ -31,7 +37,7 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     const history = createMemoryHistory();
     const store = createDefaultStore(history as any);
     login(store);
-    renderWrapped(<Route path="" component={LoggedInApp} />, history as any, store);
+    renderWrapped(<Route path="" component={LoggedInApp} />, history as any, store, queryClient);
     history.push('/2nd-pillar-payment-rate');
   }
 
@@ -151,6 +157,35 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
       'Contributions start again at 4% of gross salary May 1, 2027',
       'Your chosen contribution applies January 1, 2028',
     ]);
+  });
+
+  test('lays out the restart without a rate when the rate paid on that day cannot be told', async () => {
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [pendingRejoinRestartingOn('2027-05-01')]);
+    openPaymentRatePage(2, 4);
+
+    expect(await contributionTimeline()).toEqual([
+      'Contributions start again May 1, 2027',
+      'Your chosen contribution applies January 1, 2028',
+    ]);
+  });
+
+  test('stops asking for their applications when they cannot be loaded, instead of asking again on every render', async () => {
+    let applicationRequests = 0;
+    server.use(
+      rest.get('http://localhost/v1/applications', (req, res, ctx) => {
+        applicationRequests += 1;
+        return res(ctx.status(500), ctx.json({}));
+      }),
+    );
+    openPaymentRatePage(2, 4, new QueryClient({ defaultOptions: { queries: { retry: false } } }));
+
+    expect(await screen.findByText(waitingIntro)).toBeInTheDocument();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 2500);
+    });
+    expect(applicationRequests).toBeLessThanOrEqual(3);
+    expect(screen.getByText(waitingIntro)).toBeInTheDocument();
   });
 
   test('says the choice applies from the first contribution, when the pending rejoin restarts them after the new rate is on file', async () => {
