@@ -1,6 +1,7 @@
+import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryHistory, History } from 'history';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, waitForElementToBeRemoved, within } from '@testing-library/react';
 import React from 'react';
 import { Route } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
@@ -9,11 +10,19 @@ import { createDefaultStore, login, renderWrapped } from '../../../test/utils';
 import { initializeConfiguration } from '../../config/config';
 import {
   returnsBackend,
+  rolesBackend,
   setReturnsData,
+  switchRoleBackend,
   useTestBackends,
   userBackend,
   userConversionBackend,
 } from '../../../test/backend';
+import {
+  mockSecondPillarConversion,
+  mockThirdPillarConversion,
+  mockUser,
+} from '../../../test/backend-responses';
+import { Conversion } from '../../common/apiModels';
 import LoggedInApp from '../../LoggedInApp';
 import { Key, ReturnsResponse } from './api';
 
@@ -43,6 +52,14 @@ function renderApp(userOverrides?: Record<string, unknown>) {
   }
   initializeComponent();
   history.push('/account');
+}
+
+function heldUntilReleased(): { held: Promise<void>; release: () => void } {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { held, release };
 }
 
 async function component() {
@@ -467,7 +484,7 @@ describe('ComparisonCalculator', () => {
     const graph = await graphSection();
     // Bar heights
     // eslint-disable-next-line testing-library/no-node-access
-    const firstBarGraph = within(graph).getByText('10.0%').closest('.bar-graph');
+    const firstBarGraph = within(graph).getByText('10.5%').closest('.bar-graph');
     // eslint-disable-next-line testing-library/no-node-access
     const secondBarGraph = within(graph).getByText('9.0%').closest('.bar-graph');
     expect(firstBarGraph).toHaveStyle('height: 200px');
@@ -490,7 +507,7 @@ describe('ComparisonCalculator', () => {
     expect(secondBar).toHaveAttribute('data-testid', 'bar-INDEX');
 
     // Bar percentages
-    expect(within(graph).getByText('10.0%')).toBeInTheDocument();
+    expect(within(graph).getByText('10.5%')).toBeInTheDocument();
     expect(within(graph).getByText('9.0%')).toBeInTheDocument();
   });
 
@@ -544,9 +561,9 @@ describe('ComparisonCalculator', () => {
     expect(within(graph).getByText('9.5%')).toBeInTheDocument();
   });
 
-  test('II pillar at exactly 1% below index renders POSITIVE bar (handles FP precision)', async () => {
+  test('II pillar at exactly 1.5% below index renders POSITIVE bar (handles FP precision)', async () => {
     renderApp();
-    setReturnsData(returnsData2ndPillarOnePercentBelowIndex);
+    setReturnsData(returnsData2ndPillarOneAndHalfPercentBelowIndex);
     await component();
 
     expect(await screen.findByText(/has similar performance./i)).toBeInTheDocument();
@@ -753,9 +770,9 @@ describe('ComparisonCalculator', () => {
   test('no CTA button when user is already fully converted', async () => {
     userConversionBackend(server);
     renderApp();
-    await component();
+    expect(await screen.findByText(/follow the world market index/i)).toBeInTheDocument();
 
-    expect(screen.queryByText('Bring your II pillar to Tuleva')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bring your II pillar to Tuleva/i)).not.toBeInTheDocument();
   });
 
   test('CTA button when user is not fully converted', async () => {
@@ -768,6 +785,166 @@ describe('ComparisonCalculator', () => {
     await component();
 
     expect(await screen.findByText(/Bring your II pillar to Tuleva/i)).toBeInTheDocument();
+  });
+
+  describe('when a comparison cannot be loaded', () => {
+    const notConverted = { transfersComplete: false, selectionComplete: false };
+
+    function failNextReturnsOnRelease(): () => void {
+      const { held, release } = heldUntilReleased();
+      server.use(
+        rest.get('http://localhost/v1/returns', async (_req, res, ctx) => {
+          await held;
+          return res(ctx.status(500), ctx.json({ errors: [] }));
+        }),
+      );
+      return release;
+    }
+
+    async function letComparisonFail(release: () => void) {
+      expect(
+        await screen.findByRole('status', { name: 'Loading comparison...' }),
+      ).toBeInTheDocument();
+      release();
+      await waitForElementToBeRemoved(() =>
+        screen.queryByRole('status', { name: 'Loading comparison...' }),
+      );
+    }
+
+    beforeEach(() => {
+      userConversionBackend(server, notConverted, { ...notConverted, paymentComplete: false });
+    });
+
+    test('does not offer to bring a pillar to Tuleva before any comparison has loaded', async () => {
+      const release = failNextReturnsOnRelease();
+      renderApp();
+      await letComparisonFail(release);
+
+      expect(screen.queryByRole('link', { name: /Bring your/i })).not.toBeInTheDocument();
+    });
+
+    test('keeps the CTA label and its link on the same pillar when the other pillar cannot be compared', async () => {
+      renderApp();
+      expect(
+        await screen.findByRole('link', { name: /Bring your II\spillar to Tuleva/i }),
+      ).toBeInTheDocument();
+      const release = failNextReturnsOnRelease();
+      userEvent.click(await pillar3button());
+      await letComparisonFail(release);
+
+      expect(
+        screen.getByRole('link', { name: /Bring your II\spillar to Tuleva/i }),
+      ).toHaveAttribute('href', '/2nd-pillar-flow');
+    });
+  });
+
+  describe('after switching from a represented child back to oneself', () => {
+    const ownRole = mockUser.role;
+    const childRole = { type: 'PERSON' as const, code: '61506150006', name: 'Child Name' };
+
+    function holdNextConversionResponse(secondPillarOverrides: Partial<Conversion>): () => void {
+      const { held, release } = heldUntilReleased();
+      server.use(
+        rest.get('http://localhost/v1/me/conversion', async (_req, res, ctx) => {
+          await held;
+          return res(
+            ctx.json({
+              secondPillar: { ...mockSecondPillarConversion, ...secondPillarOverrides },
+              thirdPillar: mockThirdPillarConversion,
+            }),
+          );
+        }),
+      );
+      return release;
+    }
+
+    function failNextConversionOnRelease(): () => void {
+      const { held, release } = heldUntilReleased();
+      server.use(
+        rest.get('http://localhost/v1/me/conversion', async (_req, res, ctx) => {
+          await held;
+          return res(ctx.status(500), ctx.json({ errors: [] }));
+        }),
+      );
+      return release;
+    }
+
+    async function switchBackToOneself() {
+      userBackend(server, { role: ownRole });
+      userEvent.click(await screen.findByRole('button', { name: /Child Name/i }));
+      userEvent.click(await screen.findByRole('button', { name: 'John Doe' }));
+    }
+
+    async function expectComparisonResultShown() {
+      expect(await screen.findByText(/follow the world market index/i)).toBeInTheDocument();
+    }
+
+    async function expectOwnConversionShown() {
+      expect(await screen.findAllByRole('link', { name: /12.345[.,]67/ })).toHaveLength(1);
+    }
+
+    const childWithoutSecondPillar: Partial<Conversion> = {
+      selectionComplete: false,
+      contribution: { total: 0, yearToDate: 0, lastYear: 0 },
+      weightedAverageFee: 0,
+    };
+
+    beforeEach(async () => {
+      userBackend(server, { role: childRole });
+      userConversionBackend(server, childWithoutSecondPillar, childWithoutSecondPillar);
+      rolesBackend(server, [ownRole, childRole]);
+      switchRoleBackend(server);
+      initializeComponent();
+      history.push('/account');
+
+      expect(
+        await screen.findByRole('region', { name: 'represented-party-account' }),
+      ).toBeInTheDocument();
+    });
+
+    test('does not offer to bring the II pillar to Tuleva while the own conversion is still loading', async () => {
+      holdNextConversionResponse({});
+
+      await switchBackToOneself();
+      await expectComparisonResultShown();
+
+      expect(screen.queryByText(/Bring your II pillar to Tuleva/i)).not.toBeInTheDocument();
+    });
+
+    test('does not offer to bring the II pillar to Tuleva once the own conversion shows it fully converted', async () => {
+      const release = holdNextConversionResponse({});
+
+      await switchBackToOneself();
+      await expectComparisonResultShown();
+      release();
+      await expectOwnConversionShown();
+
+      expect(screen.queryByText(/Bring your II pillar to Tuleva/i)).not.toBeInTheDocument();
+    });
+
+    test('offers to bring the II pillar to Tuleva once the own conversion shows it not fully converted', async () => {
+      const release = holdNextConversionResponse({
+        transfersComplete: false,
+        selectionComplete: false,
+      });
+
+      await switchBackToOneself();
+      await expectComparisonResultShown();
+      release();
+
+      expect(await screen.findByText(/Bring your II pillar to Tuleva/i)).toBeInTheDocument();
+    });
+
+    test('does not offer to bring the II pillar to Tuleva when the own conversion fails to load', async () => {
+      const release = failNextConversionOnRelease();
+
+      await switchBackToOneself();
+      await expectComparisonResultShown();
+      release();
+
+      expect(await screen.findAllByRole('heading', { name: 'Your choices' })).toHaveLength(1);
+      expect(screen.queryByText(/Bring your II pillar to Tuleva/i)).not.toBeInTheDocument();
+    });
   });
 
   test('III pillar explanation text with negative performance compared to the index', async () => {
@@ -847,7 +1024,7 @@ describe('ComparisonCalculator', () => {
     const graph = await graphSection();
     // Bar heights
     // eslint-disable-next-line testing-library/no-node-access
-    const firstBarGraph = within(graph).getByText('10.0%').closest('.bar-graph');
+    const firstBarGraph = within(graph).getByText('10.5%').closest('.bar-graph');
     // eslint-disable-next-line testing-library/no-node-access
     const secondBarGraph = within(graph).getByText('9.0%').closest('.bar-graph');
     expect(firstBarGraph).toHaveStyle('height: 200px');
@@ -870,7 +1047,7 @@ describe('ComparisonCalculator', () => {
     expect(secondBar).toHaveAttribute('data-testid', 'bar-INDEX');
 
     // Bar percentages
-    expect(within(graph).getByText('10.0%')).toBeInTheDocument();
+    expect(within(graph).getByText('10.5%')).toBeInTheDocument();
     expect(within(graph).getByText('9.0%')).toBeInTheDocument();
   });
 
@@ -1066,7 +1243,7 @@ const returnsData2ndPillarIndexPositive: ReturnsResponse = {
     },
     {
       key: 'SECOND_PILLAR',
-      rate: 0.1001,
+      rate: 0.1051,
       amount: 17000.0,
       paymentsSum: 14000.0,
       currency: 'EUR',
@@ -1096,7 +1273,7 @@ const returnsData2ndPillarIndexNeutral: ReturnsResponse = {
     },
   ],
 };
-const returnsData2ndPillarOnePercentBelowIndex: ReturnsResponse = {
+const returnsData2ndPillarOneAndHalfPercentBelowIndex: ReturnsResponse = {
   from: moment().subtract(15, 'years').format('YYYY-MM-DD'),
   to: moment().format('YYYY-MM-DD'),
   returns: [
@@ -1110,7 +1287,7 @@ const returnsData2ndPillarOnePercentBelowIndex: ReturnsResponse = {
     },
     {
       key: 'SECOND_PILLAR',
-      rate: 0.06,
+      rate: 0.055,
       amount: 13000.0,
       paymentsSum: 20000.0,
       currency: 'EUR',
@@ -1154,7 +1331,7 @@ const returnsData3rdPillarIndexPositive: ReturnsResponse = {
     },
     {
       key: 'THIRD_PILLAR',
-      rate: 0.1001,
+      rate: 0.1051,
       amount: 17000.0,
       paymentsSum: 14000.0,
       currency: 'EUR',

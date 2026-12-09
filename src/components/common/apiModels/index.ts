@@ -217,11 +217,7 @@ export type SavingsFundOnboardingStatus = {
 };
 
 export type FundStatus =
-  | 'ACTIVE'
-  | 'LIQUIDATED'
-  | 'SUSPENDED'
-  | 'CONTRIBUTIONS_FORBIDDEN'
-  | 'PAYOUTS_FORBIDDEN';
+  'ACTIVE' | 'LIQUIDATED' | 'SUSPENDED' | 'CONTRIBUTIONS_FORBIDDEN' | 'PAYOUTS_FORBIDDEN';
 
 export interface FundBalance {
   fund: Fund;
@@ -399,6 +395,15 @@ export type CapitalType =
   | 'MEMBERSHIP_BONUS'
   | 'CAPITAL_ACQUIRED';
 
+export interface ConnectedApp {
+  id: string;
+  clientName: string;
+  scopes: string[];
+  connectedAt: string;
+  lastUsedAt: string | null;
+  expiresAt: string;
+}
+
 export interface AmlCheck {
   type: string;
   success: boolean;
@@ -451,13 +456,7 @@ export interface Payment {
 export type Currency = 'EUR';
 
 export type PaymentType =
-  | 'SINGLE'
-  | 'RECURRING'
-  | 'EMPLOYER'
-  | 'GIFT'
-  | 'MEMBER_FEE'
-  | 'SAVINGS'
-  | 'SAVINGS_RECURRING';
+  'SINGLE' | 'RECURRING' | 'EMPLOYER' | 'GIFT' | 'MEMBER_FEE' | 'SAVINGS' | 'SAVINGS_RECURRING';
 
 export type PaymentChannel =
   | 'SWEDBANK'
@@ -465,6 +464,11 @@ export type PaymentChannel =
   | 'SEB'
   | 'LUMINOR'
   | 'COOP'
+  | 'CITADELE'
+  | 'REVOLUT'
+  | 'WISE'
+  | 'N26'
+  | 'BIGBANK'
   | 'COOP_WEB'
   | 'PARTNER'
   | 'TULUNDUSUHISTU';
@@ -606,9 +610,7 @@ export interface ThirdPillarContribution extends BaseContribution {
 export type Contribution = SecondPillarContribution | ThirdPillarContribution;
 
 export type RejoinDecision =
-  | 'PERMITTED'
-  | 'REFUSED_BY_PENSIONIKESKUS'
-  | 'CONTRIBUTIONS_CANNOT_RESTART';
+  'PERMITTED' | 'REFUSED_BY_PENSIONIKESKUS' | 'CONTRIBUTIONS_CANNOT_RESTART';
 
 export interface RejoinPermission {
   permitted: boolean;
@@ -704,4 +706,8 @@ export type ContactListingOwnerDto = {
 export type ContactListingOwnerResponse = {
   id: number;
   status: string;
+};
+
+export type ServiceStatus = {
+  epis: 'HEALTHY' | 'DEGRADED';
 };

@@ -13,7 +13,7 @@ import {
   lowFeesNoTulevaConversion,
   tulevaSecondPillarFund,
 } from '../fixtures';
-import { rejoin } from '../../ApplicationSection/fixtures';
+import { paymentRateChange, rejoin } from '../../ApplicationSection/fixtures';
 import {
   Application,
   RejoinPermission,
@@ -22,10 +22,14 @@ import {
 import { FundPension } from '../../../common/apiModels/withdrawals';
 
 let mockContributionsAreLoaded = true;
+let mockEmployeeWithheldPortionThisYear = 100;
 let mockFundPensions: FundPension[] = [];
-const mockPendingApplicationsByDefault: Partial<Application>[] = [{ type: 'WITHDRAWAL' }];
+let mockFundPensionsAreLoading = false;
+const mockPendingApplicationsByDefault: Partial<Application>[] = [];
 let mockPendingApplications = mockPendingApplicationsByDefault;
 let mockPendingApplicationsAreLoading = false;
+const mockCompletedApplicationsByDefault: Partial<Application>[] = [];
+let mockCompletedApplications = mockCompletedApplicationsByDefault;
 type RejoinPermissionQuery = {
   data?: RejoinPermission;
   isInitialLoading: boolean;
@@ -51,6 +55,7 @@ jest.mock('../../../common/apiHooks', () => ({
     mockPendingApplicationsAreLoading
       ? { data: undefined, isInitialLoading: true }
       : { data: mockPendingApplications, isInitialLoading: false },
+  useCompletedApplications: () => ({ data: mockCompletedApplications, isInitialLoading: false }),
   useTransactions: () => ({ data: [{ amount: 100 }] }),
   useFunds: () => ({ data: [{ pillar: 2 }] }),
   useMandateDeadlines: () => ({
@@ -59,11 +64,15 @@ jest.mock('../../../common/apiHooks', () => ({
         ? {
             periodEnding: '2024-07-31T00:59:59.999999999Z',
             secondPillarRejoinContributionStartDate: '2025-01-01',
+            paymentRateFulfillmentDate: '2028-01-01',
           }
         : undefined,
     isInitialLoading: mockMandateDeadlinesLoad === 'LOADING',
   }),
-  useFundPensionStatus: () => ({ data: { fundPensions: mockFundPensions } }),
+  useFundPensionStatus: () =>
+    mockFundPensionsAreLoading
+      ? { data: undefined, isInitialLoading: true }
+      : { data: { fundPensions: mockFundPensions }, isInitialLoading: false },
   useRejoinPermission: () => {
     mockRejoinPermissionAsked = true;
     return mockRejoinPermission;
@@ -74,7 +83,7 @@ jest.mock('../../../common/apiHooks', () => ({
           {
             pillar: 2,
             time: new Date().toISOString(),
-            employeeWithheldPortion: 100,
+            employeeWithheldPortion: mockEmployeeWithheldPortionThisYear,
           },
         ]
       : undefined,
@@ -83,9 +92,12 @@ jest.mock('../../../common/apiHooks', () => ({
 
 afterEach(() => {
   mockContributionsAreLoaded = true;
+  mockEmployeeWithheldPortionThisYear = 100;
   mockFundPensions = [];
+  mockFundPensionsAreLoading = false;
   mockPendingApplications = mockPendingApplicationsByDefault;
   mockPendingApplicationsAreLoading = false;
+  mockCompletedApplications = mockCompletedApplicationsByDefault;
   mockRejoinPermission = mockRejoinPermitted;
   mockRejoinPermissionAsked = false;
   mockMandateDeadlinesLoad = 'LOADED';
@@ -136,6 +148,7 @@ describe('SecondPillarStatusBox', () => {
   });
 
   it('renders the withdrawal flow when withdrawal is in progress', () => {
+    mockPendingApplications = [{ type: 'WITHDRAWAL' }];
     component.setProps({ conversion: { pendingWithdrawal: true } });
     expect(component).toMatchSnapshot();
   });
@@ -347,7 +360,7 @@ describe('SecondPillarStatusBox - Component Integration Tests', () => {
       renderWithIntl(<SecondPillarStatusBox {...noSecondPillar} nudgeKey="SECOND_PILLAR_START" />);
 
       expect(
-        screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027.'),
+        screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027'),
       ).toBeInTheDocument();
       expect(screen.queryByText(/You have no II\spillar/)).not.toBeInTheDocument();
       expect(screen.getByTestId('status-icon-success')).toBeInTheDocument();
@@ -383,61 +396,6 @@ describe('SecondPillarStatusBox - Component Integration Tests', () => {
   });
 
   describe('InLowFeeFund component', () => {
-    it('renders tax win component as separate line item in low fee fund', () => {
-      const props: Props = {
-        ...completeSecondPillarConversion,
-        loading: false,
-        conversion: {
-          ...completeSecondPillarConversion.secondPillar,
-          selectionComplete: false,
-          transfersComplete: false,
-          weightedAverageFee: 0.0029,
-        },
-        sourceFunds: [activeSecondPillar],
-        targetFunds: [tulevaSecondPillarFund],
-        secondPillarActive: true,
-        pendingPaymentRate: 6,
-        currentPaymentRate: 6,
-        activeFundIsin: 'EE000123',
-      };
-
-      renderWithIntl(<SecondPillarStatusBox {...props} />);
-
-      expect(screen.getByRole('heading', { level: 3 })).toBeInTheDocument();
-      expect(screen.getByText(/6%/)).toBeInTheDocument();
-
-      const links = screen.getAllByRole('link');
-      expect(links.length).toBeGreaterThan(0);
-
-      const euroElements = screen.getAllByText(/€/);
-      expect(euroElements.length).toBeGreaterThan(0);
-    });
-
-    it('renders both current and future payment rates when they differ', () => {
-      const props: Props = {
-        loading: false,
-        conversion: {
-          ...lowFeesNoTulevaConversion.secondPillar,
-          transfersPartial: true,
-          weightedAverageFee: 0.0029,
-        },
-        sourceFunds: [activeSecondPillar],
-        targetFunds: [tulevaSecondPillarFund],
-        secondPillarActive: true,
-        pendingPaymentRate: 6,
-        currentPaymentRate: 2,
-        activeFundIsin: 'EE000123',
-      };
-
-      renderWithIntl(<SecondPillarStatusBox {...props} />);
-
-      expect(screen.getByText(/2%/)).toBeInTheDocument();
-      expect(screen.getByText(/6%/)).toBeInTheDocument();
-
-      const euroElements = screen.getAllByText(/€/);
-      expect(euroElements.length).toBeGreaterThan(0);
-    });
-
     it('does not show action button when loading', () => {
       const props: Props = {
         loading: true,
@@ -461,48 +419,6 @@ describe('SecondPillarStatusBox - Component Integration Tests', () => {
   });
 
   describe('FullyConvertedToTuleva component', () => {
-    it('renders tax win as separate line item when fully converted', () => {
-      const props: Props = {
-        loading: false,
-        conversion: completeSecondPillarConversion.secondPillar,
-        sourceFunds: [activeSecondPillar],
-        targetFunds: [tulevaSecondPillarFund],
-        secondPillarActive: true,
-        pendingPaymentRate: 6,
-        currentPaymentRate: 6,
-        activeFundIsin: 'EE000123',
-      };
-
-      renderWithIntl(<SecondPillarStatusBox {...props} />);
-
-      expect(screen.getByRole('heading', { level: 3 })).toBeInTheDocument();
-      expect(screen.getByText(/6%/)).toBeInTheDocument();
-
-      const euroElements = screen.getAllByText(/€/);
-      expect(euroElements.length).toBeGreaterThan(0);
-    });
-
-    it('shows payment rate change when current and pending rates differ', () => {
-      const props: Props = {
-        loading: false,
-        conversion: completeSecondPillarConversion.secondPillar,
-        sourceFunds: [activeSecondPillar],
-        targetFunds: [tulevaSecondPillarFund],
-        secondPillarActive: true,
-        pendingPaymentRate: 4,
-        currentPaymentRate: 6,
-        activeFundIsin: 'EE000123',
-      };
-
-      renderWithIntl(<SecondPillarStatusBox {...props} />);
-
-      expect(screen.getByText(/6%/)).toBeInTheDocument();
-      expect(screen.getByText(/4%/)).toBeInTheDocument();
-
-      const euroElements = screen.getAllByText(/€/);
-      expect(euroElements.length).toBeGreaterThan(0);
-    });
-
     it('does not render action buttons when loading', () => {
       const props: Props = {
         loading: true,
@@ -620,7 +536,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     },
   );
 
-  it('tells a leaver the register reports as inactive that no contributions are made instead of saying there is no II pillar', () => {
+  it('tells a leaver the register reports as inactive that they are not saving instead of saying there is no II pillar', () => {
     renderWithIntl(
       <SecondPillarStatusBox
         {...saver}
@@ -676,7 +592,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     );
 
     expect(
-      screen.getByText('Contributions start again only once you file an application to rejoin.'),
+      screen.getByText('Contributions start again only once you file an application to rejoin'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Apply by/)).not.toBeInTheDocument();
   });
@@ -732,7 +648,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
 
       expect(screen.getByText('You are not saving in the II pillar')).toBeInTheDocument();
       expect(
-        screen.getByText('Pensionikeskus does not let you rejoin the II pillar at the moment.'),
+        screen.getByText('Pensionikeskus does not let you rejoin the II pillar at the moment'),
       ).toBeInTheDocument();
       expect(screen.queryByText(/start again/)).not.toBeInTheDocument();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -753,9 +669,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     );
 
     expect(
-      screen.getByText(
-        /You can only rejoin if you ended your contributions by applying to withdraw your money or to stop payments\. After a fund pension, a pension contract or a lump sum, contributions cannot be restarted\./,
-      ),
+      screen.getByText('After a retirement-age payout, you cannot rejoin the II pillar'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/You can rejoin from/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -771,8 +685,8 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
       />,
     );
 
-    expect(screen.getByText('You can rejoin from September 1, 2028.')).toBeInTheDocument();
-    expect(screen.queryByText(/five years/)).not.toBeInTheDocument();
+    expect(screen.getByText('You can rejoin from September 1, 2028')).toBeInTheDocument();
+    expect(screen.queryByText(/does not let you rejoin/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(screen.getByTestId('status-icon-warning')).toBeInTheDocument();
   });
@@ -789,7 +703,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
       'et',
     );
 
-    expect(screen.getByText('Taasliituda saad alates 1. septembrist 2028.')).toBeInTheDocument();
+    expect(screen.getByText('Taasliituda saad alates 1. septembrist 2028')).toBeInTheDocument();
   });
 
   it.each([
@@ -806,7 +720,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
       );
 
       expect(
-        screen.getByText('Pensionikeskus does not let you rejoin the II pillar at the moment.'),
+        screen.getByText('Pensionikeskus does not let you rejoin the II pillar at the moment'),
       ).toBeInTheDocument();
       expect(screen.queryByText(/You can rejoin from/)).not.toBeInTheDocument();
     },
@@ -824,7 +738,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     );
 
     expect(
-      screen.getByText('Pensionikeskus does not let you rejoin the II pillar at the moment.'),
+      screen.getByText('Pensionikeskus does not let you rejoin the II pillar at the moment'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/You can rejoin from/)).not.toBeInTheDocument();
   });
@@ -856,7 +770,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     );
 
     expect(
-      screen.getByText('Contributions start again only once you file an application to rejoin.'),
+      screen.getByText('Contributions start again only once you file an application to rejoin'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Apply by/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Rejoin' })).toHaveAttribute(
@@ -918,7 +832,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     );
 
     expect(
-      screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027.'),
+      screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('status-icon-success')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -930,7 +844,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     renderWithIntl(<SecondPillarStatusBox {...saver} />);
 
     expect(
-      screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027.'),
+      screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027'),
     ).toBeInTheDocument();
     expect(screen.getByTestId('status-icon-success')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -944,7 +858,7 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
     );
 
     expect(
-      screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027.'),
+      screen.getByText('You rejoined the II pillar. Contributions start on May 1, 2027'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
@@ -1003,6 +917,186 @@ describe('SecondPillarStatusBox for a saver whose II pillar contributions have s
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  describe.each([
+    ['the register still has their fund choice', true],
+    ['the register has no fund choice', false],
+  ])('for a person on a II pillar payout when %s', (_, secondPillarActive) => {
+    const withPendingWithdrawal = {
+      ...completeSecondPillarConversion.secondPillar,
+      pendingWithdrawal: true,
+    };
+    const renderStoppedSaver = (conversion = saver.conversion) =>
+      renderWithIntl(
+        <SecondPillarStatusBox
+          {...saver}
+          conversion={conversion}
+          secondPillarActive={secondPillarActive}
+          secondPillarContributions={notContributing}
+        />,
+      );
+    const expectNothingAboutRejoining = () => {
+      expect(screen.queryByText('You are not saving in the II pillar')).not.toBeInTheDocument();
+      expect(screen.queryByText(/rejoin/i)).not.toBeInTheDocument();
+      expect(mockRejoinPermissionAsked).toBe(false);
+    };
+
+    it('shows a fund pension application filed in the app, which the conversion does not count as a pending withdrawal', () => {
+      mockPendingApplications = [{ id: 456, type: 'FUND_PENSION_OPENING' }];
+
+      renderStoppedSaver();
+
+      expect(
+        screen.getByText('You have a pending fund pension application for regular payments'),
+      ).toBeInTheDocument();
+      expectNothingAboutRejoining();
+    });
+
+    it('shows a partial withdrawal application filed in the app', () => {
+      mockPendingApplications = [{ id: 456, type: 'PARTIAL_WITHDRAWAL' }];
+
+      renderStoppedSaver(withPendingWithdrawal);
+
+      expect(
+        screen.getByText('You have a pending partial withdrawal application'),
+      ).toBeInTheDocument();
+      expectNothingAboutRejoining();
+    });
+
+    it('shows a pending early withdrawal and its cancellation', () => {
+      mockPendingApplications = [{ id: 456, type: 'EARLY_WITHDRAWAL' }];
+
+      renderStoppedSaver(withPendingWithdrawal);
+
+      expect(screen.getByText('You are leaving II pillar')).toBeInTheDocument();
+      expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+        '/applications/456/cancellation',
+      ]);
+      expectNothingAboutRejoining();
+    });
+
+    it('shows a fund pension that is paying out', () => {
+      mockFundPensions = [activeSecondPillarFundPension];
+
+      renderStoppedSaver();
+
+      expect(
+        screen.getByText(
+          'Contributions have ended and you are receiving regular fund pension payments',
+        ),
+      ).toBeInTheDocument();
+      expectNothingAboutRejoining();
+    });
+
+    it('shows a new partial withdrawal ahead of the fund pension that is paying out', () => {
+      mockFundPensions = [activeSecondPillarFundPension];
+      mockPendingApplications = [{ id: 456, type: 'PARTIAL_WITHDRAWAL' }];
+
+      renderStoppedSaver(withPendingWithdrawal);
+
+      expect(
+        screen.getByText('You have a pending partial withdrawal application'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/receiving regular fund pension/)).not.toBeInTheDocument();
+    });
+
+    it('offers the way back in instead of an empty row when the pending withdrawal is not among their applications', () => {
+      mockPendingApplications = [];
+
+      renderStoppedSaver(withPendingWithdrawal);
+
+      expect(screen.getByText('You are not saving in the II pillar')).toBeInTheDocument();
+    });
+
+    it('tells them they cannot rejoin once the fund pension has ended', () => {
+      mockFundPensions = [{ ...activeSecondPillarFundPension, active: false }];
+      mockRejoinPermission = {
+        data: { permitted: false, decision: 'CONTRIBUTIONS_CANNOT_RESTART' },
+        isInitialLoading: false,
+      };
+
+      renderStoppedSaver();
+
+      expect(screen.getByText('You are not saving in the II pillar')).toBeInTheDocument();
+      expect(
+        screen.getByText('After a retirement-age payout, you cannot rejoin the II pillar'),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows the fund pension to a pensioner whose last contributions are still coming', () => {
+    mockFundPensions = [activeSecondPillarFundPension];
+
+    renderWithIntl(<SecondPillarStatusBox {...saver} secondPillarContributions={contributing} />);
+
+    expect(
+      screen.getByText(
+        'Contributions have ended and you are receiving regular fund pension payments',
+      ),
+    ).toBeInTheDocument();
+    expect(mockRejoinPermissionAsked).toBe(false);
+  });
+
+  it('shows a contributing saver their pending fund pension application instead of the payment rate nudge', () => {
+    mockPendingApplications = [{ id: 456, type: 'FUND_PENSION_OPENING' }];
+
+    renderWithIntl(<SecondPillarStatusBox {...saver} secondPillarContributions={contributing} />);
+
+    expect(
+      screen.getByText('You have a pending fund pension application for regular payments'),
+    ).toBeInTheDocument();
+  });
+
+  it('does not mistake a III pillar fund pension for a II pillar one', () => {
+    mockFundPensions = [{ ...activeSecondPillarFundPension, pillar: 'THIRD' }];
+
+    renderWithIntl(
+      <SecondPillarStatusBox {...saver} secondPillarContributions={notContributing} />,
+    );
+
+    expect(screen.getByText('You are not saving in the II pillar')).toBeInTheDocument();
+    expect(screen.queryByText(/receiving regular fund pension/)).not.toBeInTheDocument();
+  });
+
+  it('shimmers instead of mentioning rejoining until it is known whether a person who stopped contributing is on a fund pension', () => {
+    mockFundPensionsAreLoading = true;
+
+    renderWithIntl(
+      <SecondPillarStatusBox {...saver} secondPillarContributions={notContributing} />,
+    );
+
+    expect(screen.getByRole('heading', { name: /^II\spillar$/ })).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.querySelector('.shimmerDefault')).toBeInTheDocument();
+    expect(screen.queryByText('You are not saving in the II pillar')).not.toBeInTheDocument();
+    expect(mockRejoinPermissionAsked).toBe(false);
+  });
+
+  it('shows a contributing saver their II pillar line at once while it is still loading whether they have a fund pension', () => {
+    mockFundPensionsAreLoading = true;
+
+    renderWithIntl(<SecondPillarStatusBox {...saver} secondPillarContributions={contributing} />);
+
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.querySelector('.shimmerDefault')).not.toBeInTheDocument();
+  });
+
+  it('shimmers instead of an empty row until the pending withdrawal of a contributing saver has loaded', () => {
+    mockPendingApplicationsAreLoading = true;
+
+    renderWithIntl(
+      <SecondPillarStatusBox
+        {...saver}
+        conversion={{ ...completeSecondPillarConversion.secondPillar, pendingWithdrawal: true }}
+        secondPillarContributions={contributing}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: /^II\spillar$/ })).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.querySelector('.shimmerDefault')).toBeInTheDocument();
   });
 
   it.each([
@@ -1101,14 +1195,36 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
     expect(byTextContent('up to 6%')).toHaveClass('text-primary');
   });
 
-  it('links the tax win to the tax win page and shows the amount in bold', () => {
+  it('links only the verb to the tax win page and shows the amount in bold after it', () => {
     renderWithIntl(<SecondPillarStatusBox {...seasonProps(2, 2)} />);
 
-    expect(screen.getByRole('link', { name: /saved 22\s€ in income tax/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'saved' })).toHaveAttribute(
       'href',
       '/2nd-pillar-tax-win',
     );
     expect(byTextContent(/^22\s€$/).tagName).toBe('B');
+    expect(byTextContent(/^22\s€$/)).toHaveClass('text-nowrap');
+  });
+
+  it('says in Estonian what the person has won this year, then the support sentence of the season', () => {
+    moment.locale('et');
+
+    renderWithIntl(<SecondPillarStatusBox {...seasonProps(6, 6)} />, 'et');
+
+    expect(
+      byTextContent(
+        /^Oled\ssel\saastal\svõitnud\stulumaksult\s22\s€\.\sSinu\sotsus\stöötab\sigal\skuul\ssinu\skasuks$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('gives only the support sentence of the season when there is no tax win this year', () => {
+    mockEmployeeWithheldPortionThisYear = 0;
+
+    renderWithIntl(<SecondPillarStatusBox {...seasonProps(6, 6)} />);
+
+    expect(byTextContent(/^Your\sdecision\sworks\sfor\syou\severy\smonth$/)).toBeInTheDocument();
+    expect(screen.queryByText(/You have saved/)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -1123,7 +1239,7 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
     ).toBeInTheDocument();
     expect(
       byTextContent(
-        /This year you saved 22\s€ in income tax, the application deadline is November\s30/,
+        /^You\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear\.\sDeadline\sNovember\s30$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Increase contribution' })).toBeInTheDocument();
@@ -1137,7 +1253,7 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
     ).toBeInTheDocument();
     expect(
       byTextContent(
-        /This year you saved 22\s€ in income tax, your decision works for you every month/,
+        /^You\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear\.\sYour\sdecision\sworks\sfor\syou\severy\smonth$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
@@ -1157,7 +1273,7 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
     ).toBeInTheDocument();
     expect(
       byTextContent(
-        /This year you saved 22\s€ in income tax, the application is in and there is nothing more to do/,
+        /^You\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear\.\sThe\sapplication\sis\sin\sand\sthere\sis\snothing\smore\sto\sdo$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
@@ -1173,7 +1289,7 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
     ).toBeInTheDocument();
     expect(
       byTextContent(
-        /This year you saved 22\s€ in income tax, until November\s30 you can raise it to 6%/,
+        /^You\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear\.\sUntil\sNovember\s30\syou\scan\sraise\sit\sto\s6%$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Increase contribution' })).toBeInTheDocument();
@@ -1195,22 +1311,38 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
     ).toBeInTheDocument();
     expect(
       byTextContent(
-        /This year you saved 22\s€ in income tax, you can change your choice until November\s30/,
+        /^You\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear\.\sYou\scan\schange\syour\schoice\suntil\sNovember\s30$/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Change contribution' })).toBeInTheDocument();
     expect(screen.getByTestId('status-icon-warning')).toBeInTheDocument();
   });
 
+  it('highlights the deadline for a saver below 6%, as the rejoin page does', () => {
+    renderWithIntl(<SecondPillarStatusBox {...seasonProps(2, 2)} />);
+
+    expect(screen.getByText(/^November\s30$/, { selector: 'b' })).toHaveClass('highlight');
+  });
+
+  it('names the deadline for a saver below 6% in two words in Estonian', () => {
+    moment.locale('et');
+
+    renderWithIntl(<SecondPillarStatusBox {...seasonProps(2, 2)} />, 'et');
+
+    expect(
+      byTextContent(/^Oled\ssel\saastal\svõitnud\stulumaksult\s22\s€\.\sTähtaeg\s30\.\snovember$/),
+    ).toBeInTheDocument();
+  });
+
   it('emphasizes the deadline fact in the last days', () => {
     renderWithIntl(
       <SecondPillarStatusBox
-        {...seasonProps(2, 2)}
+        {...seasonProps(2, 4)}
         paymentRateSeason={{ ...paymentRateSeason, mode: 'LAST_DAYS' }}
       />,
     );
 
-    expect(byTextContent(/^the application deadline is November\s30$/).tagName).toBe('B');
+    expect(byTextContent(/^Until November\s30 you can raise it to 6%$/).tagName).toBe('B');
   });
 
   it('shimmers the tax win line instead of guessing while the contributions load', () => {
@@ -1220,8 +1352,8 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
 
     // eslint-disable-next-line testing-library/no-node-access
     expect(document.querySelector('.shimmerDefault')).toBeInTheDocument();
-    expect(screen.queryByText(/This year you saved/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/The application deadline is/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/You have saved/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Deadline/)).not.toBeInTheDocument();
   });
 
   it('keeps the transfer call to action for a saver whose second pillar is elsewhere', () => {
@@ -1239,5 +1371,302 @@ describe('SecondPillarStatusBox in the payment rate season', () => {
 
     expect(screen.getByRole('link', { name: 'Choose Tuleva' })).toBeInTheDocument();
     expect(screen.queryByText(/You contribute the maximum to II\spillar/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SecondPillarStatusBox with a payment rate change pending', () => {
+  const pendingChangeTo = (paymentRate: number, fulfillmentDate: string) => ({
+    ...paymentRateChange,
+    details: { ...paymentRateChange.details, paymentRate, fulfillmentDate },
+  });
+
+  const realisedChangeTo = (paymentRate: number, filedAt: string, fulfillmentDate: string) => ({
+    ...pendingChangeTo(paymentRate, fulfillmentDate),
+    status: 'COMPLETE' as const,
+    creationTime: filedAt,
+  });
+
+  const saverAtTuleva = (currentPaymentRate: number, pendingPaymentRate: number): Props => ({
+    loading: false,
+    conversion: completeSecondPillarConversion.secondPillar,
+    sourceFunds: [activeSecondPillar],
+    targetFunds: [tulevaSecondPillarFund],
+    secondPillarActive: true,
+    secondPillarContributions: { contributing: true, restartDate: null, rejoinPossibleFrom: null },
+    currentPaymentRate,
+    pendingPaymentRate,
+    activeFundIsin: 'EE000123',
+  });
+
+  const inDecemberWhenAChangeFiledTodayTakesEffectInTwoYears = new Date('2026-12-10T10:00:00Z');
+
+  const startingAtSixWithTheTaxWinFromJanuary2027 =
+    /^From\sJanuary\s1,\s2027\syou\swill\scontribute\s6%\sof\sgross\ssalary\.\sYou\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear$/;
+
+  it.each([
+    ['fully at Tuleva', saverAtTuleva(2, 6), startingAtSixWithTheTaxWinFromJanuary2027],
+    [
+      'in another low-fee fund',
+      {
+        ...saverAtTuleva(2, 6),
+        conversion: {
+          ...lowFeesNoTulevaConversion.secondPillar,
+          transfersPartial: true,
+          weightedAverageFee: 0.0029,
+        },
+      },
+      startingAtSixWithTheTaxWinFromJanuary2027,
+    ],
+    [
+      'below 6%',
+      saverAtTuleva(2, 4),
+      /^You\sare\scontributing\s2%\sof\sgross\ssalary,\schanging\sto\s4%\sfrom\sJanuary\s1,\s2027$/,
+    ],
+    [
+      'in the bond fund',
+      { ...saverAtTuleva(2, 6), activeFundIsin: 'EE3600109443' },
+      /^You\sare\scontributing\s2%\sof\sgross\ssalary,\schanging\sto\s6%\sfrom\sJanuary\s1,\s2027$/,
+    ],
+  ])(
+    'dates the pending change of a saver %s by its own application, not by when a change filed today would take effect',
+    (_, props, sentence) => {
+      jest.setSystemTime(inDecemberWhenAChangeFiledTodayTakesEffectInTwoYears);
+      mockPendingApplications = [pendingChangeTo(props.pendingPaymentRate, '2027-01-01')];
+
+      renderWithIntl(<SecondPillarStatusBox {...props} />);
+
+      expect(byTextContent(sentence)).toBeInTheDocument();
+    },
+  );
+
+  it('names the date the pending change takes effect before December too', () => {
+    mockPendingApplications = [pendingChangeTo(6, '2025-01-01')];
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />);
+
+    expect(
+      byTextContent(
+        /^From\sJanuary\s1,\s2025\syou\swill\scontribute\s6%\sof\sgross\ssalary\.\sYou\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('names the date in Estonian in the elative after "alates"', () => {
+    moment.locale('et');
+    mockPendingApplications = [pendingChangeTo(6, '2027-01-01')];
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />, 'et');
+
+    expect(
+      byTextContent(
+        /^Alates\s1\.\sjaanuarist\s2027\spanustad\s6%\sbrutopalgast\.\sOled\ssel\saastal\svõitnud\stulumaksult\s22\s€$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('dates the change by the application for the pending rate on record when an older application asked for another rate', () => {
+    mockPendingApplications = [pendingChangeTo(6, '2027-01-01'), pendingChangeTo(4, '2027-01-01')];
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 4)} />);
+
+    expect(
+      byTextContent(
+        /^You\sare\scontributing\s2%\sof\sgross\ssalary,\schanging\sto\s4%\sfrom\sJanuary\s1,\s2027$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('dates the change by its application once Pensionikeskus has marked it realised, as it does from December', () => {
+    jest.setSystemTime(inDecemberWhenAChangeFiledTodayTakesEffectInTwoYears);
+    mockCompletedApplications = [realisedChangeTo(6, '2026-11-10T10:00:00Z', '2027-01-01')];
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />);
+
+    expect(byTextContent(startingAtSixWithTheTaxWinFromJanuary2027)).toBeInTheDocument();
+  });
+
+  it('dates the change by the newest application for the rate on record, not by an older one that asked for the same rate', () => {
+    mockCompletedApplications = [
+      realisedChangeTo(6, '2022-11-10T10:00:00Z', '2023-01-01'),
+      realisedChangeTo(6, '2026-11-10T10:00:00Z', '2027-01-01'),
+      realisedChangeTo(6, '2023-11-10T10:00:00Z', '2024-01-01'),
+    ];
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />);
+
+    expect(byTextContent(startingAtSixWithTheTaxWinFromJanuary2027)).toBeInTheDocument();
+  });
+
+  it('names the pending change without a date when no application holds the rate on record', () => {
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />);
+
+    expect(
+      byTextContent(
+        /^You\sare\scontributing\s2%\sof\sgross\ssalary,\schanging\sto\s6%\.\sYou\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('names the pending change without a date in Estonian', () => {
+    moment.locale('et');
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />, 'et');
+
+    expect(
+      byTextContent(
+        /^Sa\spanustad\s2%\sbrutopalgast,\ssee\smuutub\s6%\speale\.\sOled\ssel\saastal\svõitnud\stulumaksult\s22\s€$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('announces no change when the pending application keeps the rate the saver already contributes', () => {
+    mockPendingApplications = [pendingChangeTo(6, '2027-01-01')];
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(6, 6)} />);
+
+    expect(screen.queryByText(/changing to/)).not.toBeInTheDocument();
+    expect(
+      byTextContent(
+        /^You\sare\scontributing\s6%\sof\sgross\ssalary\sand\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('shimmers the payment rate line instead of guessing the date until the applications load', () => {
+    mockPendingApplicationsAreLoading = true;
+
+    renderWithIntl(<SecondPillarStatusBox {...saverAtTuleva(2, 6)} />);
+
+    expect(screen.getByRole('heading', { name: /^II\spillar$/ })).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.querySelector('.shimmerDefault')).toBeInTheDocument();
+    expect(screen.queryByText(/You are contributing/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SecondPillarStatusBox payment rate and tax win lines outside the season', () => {
+  const saver = (currentPaymentRate: number, pendingPaymentRate: number): Props => ({
+    loading: false,
+    conversion: completeSecondPillarConversion.secondPillar,
+    sourceFunds: [activeSecondPillar],
+    targetFunds: [tulevaSecondPillarFund],
+    secondPillarActive: true,
+    secondPillarContributions: { contributing: true, restartDate: null, rejoinPossibleFrom: null },
+    currentPaymentRate,
+    pendingPaymentRate,
+    activeFundIsin: 'EE000123',
+  });
+
+  const inAnotherLowFeeFund = (props: Props): Props => ({
+    ...props,
+    conversion: {
+      ...lowFeesNoTulevaConversion.secondPillar,
+      transfersPartial: true,
+      weightedAverageFee: 0.0029,
+    },
+  });
+
+  beforeEach(() => {
+    moment.locale('et');
+  });
+
+  it.each([
+    ['at Tuleva', saver(6, 6), 'Sa kogud Tuleva madala tasuga indeksfondis'],
+    ['in another low-fee fund', inAnotherLowFeeFund(saver(6, 6)), 'Sa kogud madala tasuga fondis'],
+  ])(
+    'tells a saver %s at 6%% the rate and the tax win in one line under the fund, like the III pillar row',
+    (_, props, fundLine) => {
+      renderWithIntl(<SecondPillarStatusBox {...props} />, 'et');
+
+      expect(byTextContent(fundLine)).toBeInTheDocument();
+      expect(
+        byTextContent(
+          /^Sa\spanustad\s6%\sbrutopalgast\sja\soled\ssel\saastal\svõitnud\stulumaksult\s22\s€$/,
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/^Sa\spanustad\s6%\sbrutopalgast$/)).not.toBeInTheDocument();
+    },
+  );
+
+  it('joins the rate and the tax win in English too', () => {
+    moment.locale('en');
+
+    renderWithIntl(<SecondPillarStatusBox {...saver(6, 6)} />);
+
+    expect(
+      byTextContent(
+        /^You\sare\scontributing\s6%\sof\sgross\ssalary\sand\shave\ssaved\s22\s€\sin\sincome\stax\sthis\syear$/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the tax win amount bold and on one line, like the III pillar amounts', () => {
+    renderWithIntl(<SecondPillarStatusBox {...saver(6, 6)} />, 'et');
+
+    expect(byTextContent(/^22\s€$/).tagName).toBe('B');
+    expect(byTextContent(/^22\s€$/)).toHaveClass('text-nowrap');
+    expect(screen.getByRole('link', { name: /^võitnud\stulumaksult$/ })).toHaveAttribute(
+      'href',
+      '/2nd-pillar-tax-win',
+    );
+  });
+
+  it.each([
+    ['at Tuleva', saver(2, 6)],
+    ['in another low-fee fund', inAnotherLowFeeFund(saver(2, 6))],
+  ])(
+    'tells a saver %s with a pending raise when 6% starts and the tax win, in one line under the fund',
+    (_, props) => {
+      mockPendingApplications = [
+        {
+          ...paymentRateChange,
+          details: { ...paymentRateChange.details, paymentRate: 6, fulfillmentDate: '2027-01-01' },
+        },
+      ];
+
+      renderWithIntl(<SecondPillarStatusBox {...props} />, 'et');
+
+      expect(
+        byTextContent(
+          /^Alates\s1\.\sjaanuarist\s2027\spanustad\s6%\sbrutopalgast\.\sOled\ssel\saastal\svõitnud\stulumaksult\s22\s€$/,
+        ),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('gives a saver below 6% the rate and the tax win on lines of their own', () => {
+    renderWithIntl(<SecondPillarStatusBox {...saver(2, 2)} />, 'et');
+
+    expect(byTextContent(/^Sa\spanustad\s2%\sbrutopalgast$/)).toBeInTheDocument();
+    expect(byTextContent(/^Oled\ssel\saastal\svõitnud\stulumaksult\s22\s€$/)).toBeInTheDocument();
+  });
+
+  it('shimmers the line of the rate and the tax win until the contributions load', () => {
+    mockContributionsAreLoaded = false;
+
+    renderWithIntl(<SecondPillarStatusBox {...saver(6, 6)} />, 'et');
+
+    expect(screen.getByText('Sa kogud Tuleva madala tasuga indeksfondis')).toBeInTheDocument();
+    // eslint-disable-next-line testing-library/no-node-access
+    expect(document.querySelector('.shimmerDefault')).toBeInTheDocument();
+    expect(screen.queryByText(/panustad/)).not.toBeInTheDocument();
+  });
+
+  it('counts a tax win that rounds to 0 € as none', () => {
+    mockEmployeeWithheldPortionThisYear = 1;
+
+    renderWithIntl(<SecondPillarStatusBox {...saver(6, 6)} />, 'et');
+
+    expect(byTextContent(/^Sa\spanustad\s6%\sbrutopalgast$/)).toBeInTheDocument();
+    expect(screen.queryByText(/tulumaksult/)).not.toBeInTheDocument();
+  });
+
+  it('gives only the rate when there is no tax win this year', () => {
+    mockEmployeeWithheldPortionThisYear = 0;
+
+    renderWithIntl(<SecondPillarStatusBox {...saver(6, 6)} />, 'et');
+
+    expect(byTextContent(/^Sa\spanustad\s6%\sbrutopalgast$/)).toBeInTheDocument();
+    expect(screen.queryByText(/tulumaksult/)).not.toBeInTheDocument();
   });
 });

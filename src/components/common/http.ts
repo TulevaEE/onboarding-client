@@ -8,6 +8,10 @@ axios.defaults.withCredentials = true;
 
 const NO_CONTENT = 204;
 
+function withoutBodyWhenNotJson(response: Response): Promise<any> {
+  return response.json().catch(() => undefined);
+}
+
 function transformResponse(response: Response): Promise<any> {
   if (response.status === NO_CONTENT) {
     return Promise.resolve(undefined);
@@ -16,7 +20,7 @@ function transformResponse(response: Response): Promise<any> {
     return response.json();
   }
   if (response.status >= 400) {
-    return response.json().then((data) => {
+    return withoutBodyWhenNotJson(response).then((data) => {
       const error: { status?: number; body?: any } = {};
       error.status = response.status;
       error.body = data;

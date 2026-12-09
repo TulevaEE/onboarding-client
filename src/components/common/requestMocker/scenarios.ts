@@ -78,6 +78,7 @@ export const mockScenarios: Record<string, Partial<MockModeConfiguration>> = {
   // A raise to 6% already requested: counts as done, the money just hasn't moved yet.
   SECOND_PILLAR_RATE_RAISE_PENDING: {
     user: 'PAYMENT_RATE_2_TO_6',
+    pendingApplications: 'SECOND_PILLAR_PAYMENT_RATE_RAISE_TO_6',
     conversion: 'COMPLETE_ONLY_SECOND_PILLAR',
     contributions: 'SECOND_PILLAR_ONLY',
     sourceFunds: 'BOTH_PILLARS',
@@ -238,7 +239,7 @@ export const mockScenarios: Record<string, Partial<MockModeConfiguration>> = {
   },
   // The account page (/account) of a leaver who has not filed to rejoin, as the register reports
   // most of them: the fund choice is on record, so the II pillar still reads as active. The row
-  // says no contributions are made and offers the way back in, instead of fees and the rate.
+  // says they are not saving and offers the way back in, instead of fees and the rate.
   SECOND_PILLAR_NOT_CONTRIBUTING: {
     ...leaverAccountPage,
     user: 'LEFT_SECOND_PILLAR_FUND_ON_RECORD',

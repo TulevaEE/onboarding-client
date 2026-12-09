@@ -1,5 +1,5 @@
 /* eslint-disable react/no-unused-prop-types */
-import React from 'react';
+import React, { ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { connect } from 'react-redux';
 import { Link } from 'react-router-dom';
@@ -12,6 +12,7 @@ import {
 } from '../../../common/apiHooks';
 import {
   Application,
+  ApplicationType,
   Conversion,
   Fund,
   MandateDeadlines,
@@ -28,6 +29,7 @@ import { Shimmer } from '../../../common/shimmer/Shimmer';
 import {
   formatDate,
   formatDateFrom,
+  formatDateFromWithYear,
   formatDateOnWithYear,
   formatDateUntil,
 } from '../../../common/dateFormatter';
@@ -37,16 +39,17 @@ import {
 } from '../../ApplicationSection/ApplicationFunctions';
 import {
   SecondPillarPaymentRateTaxWin,
+  TaxWinSentence,
   useSecondPillarTaxWin,
 } from '../../../flows/secondPillarPaymentRate/SecondPillarPaymentRateTaxWin';
-import { RejoinRefusalReason } from '../../../flows/secondPillarRejoin/RejoinRefusalReason';
+import { dateToWaitForRejoining } from '../../../flows/secondPillarRejoin/RejoinRefusalReason';
 import {
   contributionStartMonth,
   highlightedDeadline,
 } from '../../../flows/secondPillarRejoin/deadlineHighlight';
 import { ActiveFundPensionDescription } from '../ActiveFundPensionDescription';
 import { FundPension } from '../../../common/apiModels/withdrawals';
-import { PaymentRateSubRow } from './PaymentRateSubRow';
+import { PaymentRateSubRow, usePaymentRateChange } from './PaymentRateSubRow';
 import { NudgeKey, PaymentRateSeason } from '../../../common/apiModels/nudge';
 import { TranslationKey } from '../../../translations';
 import styles from './SecondPillarStatusBox.module.scss';
@@ -94,7 +97,7 @@ export const SecondPillarStatusBox: React.FC<Props> = ({
   // TODO improve loading state handling here
   const { data: mandateDeadlines } = useMandateDeadlines();
   const { data: applications, isInitialLoading: loadingApplications } = usePendingApplications();
-  const { data: fundPensionStatus } = useFundPensionStatus();
+  const { data: fundPensionStatus, isInitialLoading: loadingFundPensions } = useFundPensionStatus();
 
   const leaveApplication: Application | undefined =
     applications &&
@@ -116,8 +119,12 @@ export const SecondPillarStatusBox: React.FC<Props> = ({
   };
 
   const contributing = secondPillarContributions?.contributing;
-  const mayHaveFiledToRejoin = !secondPillarActive || contributing !== true;
-  if (loadingApplications && mayHaveFiledToRejoin) {
+  const mayNotBeSaving = !secondPillarActive || contributing !== true;
+  const applicationsDecideTheRow = mayNotBeSaving || conversion.pendingWithdrawal;
+  if (
+    (loadingApplications && applicationsDecideTheRow) ||
+    (loadingFundPensions && mayNotBeSaving)
+  ) {
     return <SecondPillarLoading />;
   }
 
@@ -135,11 +142,7 @@ export const SecondPillarStatusBox: React.FC<Props> = ({
     />
   );
 
-  if (!secondPillarActive) {
-    return hasStoppedContributing ? stoppedContributions : <SecondPillarMissing {...rowProps} />;
-  }
-
-  if (conversion.pendingWithdrawal) {
+  if (applications?.some(isPendingPayoutApplication)) {
     return <PendingPartialWithdrawalOrFundPension {...rowProps} />;
   }
 
@@ -153,6 +156,10 @@ export const SecondPillarStatusBox: React.FC<Props> = ({
 
   if (hasStoppedContributing) {
     return stoppedContributions;
+  }
+
+  if (!secondPillarActive) {
+    return <SecondPillarMissing {...rowProps} />;
   }
 
   const isFullyConvertedToTuleva = conversion.selectionComplete && conversion.transfersComplete;
@@ -191,7 +198,6 @@ type SeasonRow = {
   status: 'SUCCESS' | 'WARNING';
   line1: TranslationKey;
   line2: TranslationKey;
-  line2WithoutTaxWin: TranslationKey;
   action?: TranslationKey;
   showsPill?: boolean;
 };
@@ -201,7 +207,6 @@ const SEASON_ROWS: Record<SeasonRowState, SeasonRow> = {
     status: 'WARNING',
     line1: 'account.status.choice.pillar.second.season.raise.line1',
     line2: 'account.status.choice.pillar.second.season.raise.line2',
-    line2WithoutTaxWin: 'account.status.choice.pillar.second.season.raise.line2.noTaxWin',
     action: 'account.status.choice.paymentRate.increase',
     showsPill: true,
   },
@@ -209,26 +214,22 @@ const SEASON_ROWS: Record<SeasonRowState, SeasonRow> = {
     status: 'SUCCESS',
     line1: 'account.status.choice.pillar.second.season.maximum.line1',
     line2: 'account.status.choice.pillar.second.season.maximum.line2',
-    line2WithoutTaxWin: 'account.status.choice.pillar.second.season.maximum.line2.noTaxWin',
   },
   pendingRaise: {
     status: 'SUCCESS',
     line1: 'account.status.choice.pillar.second.season.pending.line1',
     line2: 'account.status.choice.pillar.second.season.pendingRaise.line2',
-    line2WithoutTaxWin: 'account.status.choice.pillar.second.season.pendingRaise.line2.noTaxWin',
   },
   pendingPartial: {
     status: 'WARNING',
     line1: 'account.status.choice.pillar.second.season.pending.line1',
     line2: 'account.status.choice.pillar.second.season.pendingPartial.line2',
-    line2WithoutTaxWin: 'account.status.choice.pillar.second.season.pendingPartial.line2.noTaxWin',
     action: 'account.status.choice.paymentRate.increase',
   },
   pendingDecrease: {
     status: 'WARNING',
     line1: 'account.status.choice.pillar.second.season.pendingDecrease.line1',
     line2: 'account.status.choice.pillar.second.season.pendingDecrease.line2',
-    line2WithoutTaxWin: 'account.status.choice.pillar.second.season.pendingDecrease.line2.noTaxWin',
     action: 'account.status.choice.paymentRate.change',
   },
 };
@@ -258,12 +259,11 @@ const SeasonPaymentRateRow = ({
     deadline: formatDate(paymentRateSeason.deadline),
     deadlineUntil: formatDateUntil(paymentRateSeason.deadline),
     fulfillmentDate: formatDateFrom(paymentRateSeason.fulfillmentDate),
-    ...(taxWin === null ? {} : { taxWin: `${taxWin.toFixed(0)}\u00A0€` }),
     b: (chunks: string) => (emphasizeDeadline ? <b>{chunks}</b> : <>{chunks}</>),
     hl: (chunks: string) => <span className="text-primary fw-semibold">{chunks}</span>,
-    link: (chunks: string) => <Link to="/2nd-pillar-tax-win">{chunks}</Link>,
-    amount: (chunks: string) => <b>{chunks}</b>,
+    highlight: highlightedDeadline,
   };
+  const seasonLine2 = <FormattedMessage id={row.line2} values={values} />;
 
   return (
     <StatusBoxRow
@@ -288,10 +288,17 @@ const SeasonPaymentRateRow = ({
           <Shimmer height={24} />
         ) : (
           <span className="text-body-secondary">
-            <FormattedMessage
-              id={taxWin === null ? row.line2WithoutTaxWin : row.line2}
-              values={values}
-            />
+            {taxWin === null ? (
+              seasonLine2
+            ) : (
+              <FormattedMessage
+                id="account.status.choice.pillar.second.season.withTaxWin"
+                values={{
+                  taxWin: <TaxWinSentence taxWin={taxWin} placement="OPENS_THE_SENTENCE" />,
+                  line2: seasonLine2,
+                }}
+              />
+            )}
           </span>
         ),
       ]}
@@ -488,6 +495,16 @@ const HighFee = ({ loading, conversion, sourceFunds, targetFunds, leaveApplicati
   );
 };
 
+const PAYOUT_APPLICATION_TYPES: ApplicationType[] = [
+  'WITHDRAWAL',
+  'EARLY_WITHDRAWAL',
+  'PARTIAL_WITHDRAWAL',
+  'FUND_PENSION_OPENING',
+];
+
+const isPendingPayoutApplication = (application: Application) =>
+  PAYOUT_APPLICATION_TYPES.includes(application.type);
+
 const usePendingEarlyWithdrawalApplication = (): Application | undefined =>
   usePendingApplications().data?.find(
     (application) => application.type === 'WITHDRAWAL' || application.type === 'EARLY_WITHDRAWAL',
@@ -623,7 +640,18 @@ const WayBackInExplanation = ({
       <FormattedMessage id="account.status.choice.pillar.second.notContributing.line2.contributionsCannotRestart" />
     );
   }
-  return <RejoinRefusalReason decision={rejoinDecision} rejoinPossibleFrom={rejoinPossibleFrom} />;
+  const waitUntil = dateToWaitForRejoining(rejoinPossibleFrom, rejoinDecision);
+  if (waitUntil) {
+    return (
+      <FormattedMessage
+        id="account.status.choice.pillar.second.notContributing.line2.rejoinPossibleFrom"
+        values={{ date: formatDateFromWithYear(waitUntil) }}
+      />
+    );
+  }
+  return (
+    <FormattedMessage id="account.status.choice.pillar.second.notContributing.line2.notPermitted" />
+  );
 };
 
 const SecondPillarMissing = ({ loading, nudgeKey }: RowProps) => (
@@ -641,12 +669,58 @@ const SecondPillarMissing = ({ loading, nudgeKey }: RowProps) => (
   </StatusBoxRow>
 );
 
-const IncreasePaymentRate = ({
-  loading,
-  currentPaymentRate,
-  pendingPaymentRate,
-  mandateDeadlines,
-}: RowProps) => (
+const usePaymentRateAndTaxWinLine = (rates: {
+  currentPaymentRate: number;
+  pendingPaymentRate: number;
+}): ReactNode => {
+  const change = usePaymentRateChange(rates);
+  const { taxWin, loading: loadingTaxWin } = useSecondPillarTaxWin();
+
+  if (change.state === 'LOADING' || loadingTaxWin) {
+    return <Shimmer height={24} />;
+  }
+
+  const paymentRate =
+    change.state === 'DATED' ? (
+      <FormattedMessage
+        id="account.status.choice.futurePaymentRate.from"
+        values={{
+          futurePaymentRate: rates.pendingPaymentRate,
+          paymentRateFulfillmentDate: formatDateFromWithYear(change.fulfillmentDate),
+        }}
+      />
+    ) : (
+      <PaymentRateSubRow {...rates} />
+    );
+  const rateStaysAsItIs = change.state === 'NONE';
+
+  return (
+    <span className="text-body-secondary">
+      {taxWin === null ? (
+        paymentRate
+      ) : (
+        <FormattedMessage
+          id={
+            rateStaysAsItIs
+              ? 'account.status.choice.paymentRate.taxWinCombined'
+              : 'account.status.choice.paymentRate.changeThenTaxWin'
+          }
+          values={{
+            paymentRate,
+            taxWin: (
+              <TaxWinSentence
+                taxWin={taxWin}
+                placement={rateStaysAsItIs ? 'CONTINUES_THE_SENTENCE' : 'OPENS_THE_SENTENCE'}
+              />
+            ),
+          }}
+        />
+      )}
+    </span>
+  );
+};
+
+const IncreasePaymentRate = ({ loading, currentPaymentRate, pendingPaymentRate }: RowProps) => (
   <StatusBoxRow
     status="WARNING"
     showAction={!loading}
@@ -654,8 +728,7 @@ const IncreasePaymentRate = ({
     lines={[
       <PaymentRateSubRow
         currentPaymentRate={currentPaymentRate}
-        futurePaymentRate={pendingPaymentRate}
-        paymentRateFulfillmentDate={mandateDeadlines?.paymentRateFulfillmentDate ?? ''}
+        pendingPaymentRate={pendingPaymentRate}
       />,
       <span className="text-body-secondary">
         <SecondPillarPaymentRateTaxWin />
@@ -672,7 +745,6 @@ const FullyConvertedToTulevaBonds = ({
   loading,
   currentPaymentRate,
   pendingPaymentRate,
-  mandateDeadlines,
 }: RowProps) => (
   <StatusBoxRow
     status="WARNING"
@@ -698,8 +770,7 @@ const FullyConvertedToTulevaBonds = ({
       <span className="text-body-secondary">
         <PaymentRateSubRow
           currentPaymentRate={currentPaymentRate}
-          futurePaymentRate={pendingPaymentRate}
-          paymentRateFulfillmentDate={mandateDeadlines?.paymentRateFulfillmentDate ?? ''}
+          pendingPaymentRate={pendingPaymentRate}
         />
       </span>,
     ]}
@@ -710,59 +781,38 @@ const FullyConvertedToTulevaBonds = ({
   </StatusBoxRow>
 );
 
-const FullyConvertedToTuleva = ({
-  loading,
-  currentPaymentRate,
-  pendingPaymentRate,
-  mandateDeadlines,
-}: RowProps) => (
-  <StatusBoxRow
-    status="SUCCESS"
-    name={<FormattedMessage id="account.status.choice.pillar.second" />}
-    showAction={!loading}
-    lines={[
-      <FormattedMessage id="account.status.choice.lowFee.index.label" />,
-      <span className="text-body-secondary">
-        <PaymentRateSubRow
-          currentPaymentRate={currentPaymentRate}
-          futurePaymentRate={pendingPaymentRate}
-          paymentRateFulfillmentDate={mandateDeadlines?.paymentRateFulfillmentDate ?? ''}
-        />
-      </span>,
-      <span className="text-body-secondary">
-        <SecondPillarPaymentRateTaxWin />
-      </span>,
-    ]}
-  />
-);
+const FullyConvertedToTuleva = ({ loading, currentPaymentRate, pendingPaymentRate }: RowProps) => {
+  const paymentRateLine = usePaymentRateAndTaxWinLine({ currentPaymentRate, pendingPaymentRate });
+  return (
+    <StatusBoxRow
+      status="SUCCESS"
+      name={<FormattedMessage id="account.status.choice.pillar.second" />}
+      showAction={!loading}
+      lines={[<FormattedMessage id="account.status.choice.lowFee.index.label" />, paymentRateLine]}
+    />
+  );
+};
 
 const InLowFeeFund = ({
   loading,
   currentPaymentRate,
   pendingPaymentRate,
-  mandateDeadlines,
   leaveApplication,
-}: RowProps) => (
-  <StatusBoxRow
-    status="SUCCESS"
-    showAction={!loading}
-    name={<FormattedMessage id="account.status.choice.pillar.second" />}
-    lines={[
-      <FormattedMessage id="account.status.choice.lowFee.label" />,
-      <span className="text-body-secondary">
-        <PaymentRateSubRow
-          currentPaymentRate={currentPaymentRate}
-          futurePaymentRate={pendingPaymentRate}
-          paymentRateFulfillmentDate={mandateDeadlines?.paymentRateFulfillmentDate ?? ''}
-        />
-      </span>,
-      <span className="text-body-secondary">
-        <SecondPillarPaymentRateTaxWin />
-      </span>,
-    ]}
-  >
-    <SecondPillarActionButton leaveApplication={leaveApplication} className="btn-outline-primary" />
-  </StatusBoxRow>
-);
+}: RowProps) => {
+  const paymentRateLine = usePaymentRateAndTaxWinLine({ currentPaymentRate, pendingPaymentRate });
+  return (
+    <StatusBoxRow
+      status="SUCCESS"
+      showAction={!loading}
+      name={<FormattedMessage id="account.status.choice.pillar.second" />}
+      lines={[<FormattedMessage id="account.status.choice.lowFee.label" />, paymentRateLine]}
+    >
+      <SecondPillarActionButton
+        leaveApplication={leaveApplication}
+        className="btn-outline-primary"
+      />
+    </StatusBoxRow>
+  );
+};
 
 export default connect(mapStateToProps)(SecondPillarStatusBox);

@@ -1,6 +1,7 @@
 import { MessageDescriptor } from 'react-intl';
 import { Fund, UserConversion } from '../../common/apiModels';
 import { TranslationKey } from '../../translations';
+import { Key } from './api';
 
 export interface GraphBarProperties {
   color: 'POSITIVE' | 'INDEX' | 'NEGATIVE';
@@ -31,8 +32,7 @@ export interface PerformanceVerdictProperties {
 
 export interface ContentTextProperties {
   years: number;
-  pillar: string;
-  ctaLink: string | null;
+  comparedPillar: Key | null;
   shortPeriod: boolean;
 }
 

@@ -18,6 +18,7 @@ import { initializeConfiguration } from '../config/config';
 import { getAuthentication } from '../common/authenticationManager';
 import { anAuthenticationManager } from '../common/authenticationManagerFixture';
 import {
+  episStatusBackend,
   connectBackend,
   mobileIdAuthenticationBackend,
   smartIdAuthenticationBackend,
@@ -148,6 +149,7 @@ describe('When an app asks to read a person’s Tuleva data', () => {
     sessionStorage.clear();
     localStorage.clear();
     initializeConfiguration();
+    episStatusBackend(server);
     getAuthentication().remove();
     smartId = smartIdAuthenticationBackend(server, {
       language: 'en',

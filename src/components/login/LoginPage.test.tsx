@@ -11,7 +11,11 @@ import { initializeConfiguration } from '../config/config';
 
 // eslint-disable-next-line import/no-named-as-default
 import LoginPage, { loginPath } from './LoginPage';
-import { smartIdAuthenticationBackend, mobileIdAuthenticationBackend } from '../../test/backend';
+import {
+  episStatusBackend,
+  smartIdAuthenticationBackend,
+  mobileIdAuthenticationBackend,
+} from '../../test/backend';
 import { smartIdWeb2AppLink } from '../../test/backend-responses';
 import { getAuthentication } from '../common/authenticationManager';
 import { replaceWindowLocationAssign } from '../../test/windowLocationAssign';
@@ -40,6 +44,11 @@ const pretendToBeBrave = () =>
     configurable: true,
   });
 const stopPretendingToBeBrave = () => delete (navigator as { brave?: unknown }).brave;
+
+const waitForTheAnswerTo = async (statusRequest: { asked: boolean }) => {
+  await waitFor(() => expect(statusRequest.asked).toBe(true));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+};
 
 const waitLongerThanAPoll = () => act(() => new Promise((resolve) => setTimeout(resolve, 1500)));
 
@@ -77,6 +86,12 @@ describe('When a user is logging in', () => {
       store,
     );
   }
+  const rememberNobody = () =>
+    server.use(
+      rest.get('http://localhost/v1/smart-id/login/remembered-account', (req, res, ctx) =>
+        res(ctx.status(204)),
+      ),
+    );
   const reloadThePage = () => {
     cleanup();
     initializeComponent();
@@ -92,6 +107,8 @@ describe('When a user is logging in', () => {
     localStorage.clear();
     initializeConfiguration();
     getAuthentication().remove();
+    rememberNobody();
+    episStatusBackend(server);
     initializeComponent();
     act(() => {
       history.push('/login');
@@ -103,6 +120,26 @@ describe('When a user is logging in', () => {
     restoreLocation();
   });
   afterAll(() => server.close());
+
+  test('they are warned that logging in may fail while Pensionikeskus answers slowly', async () => {
+    const status = episStatusBackend(server, 'DEGRADED');
+
+    reloadThePage();
+    await waitForTheAnswerTo(status);
+
+    expect(
+      screen.getByText(/^Fetching data from Pensionikeskus is slower than usual right now/),
+    ).toBeInTheDocument();
+  });
+
+  test('they see no warning while Pensionikeskus answers as usual', async () => {
+    const status = episStatusBackend(server);
+
+    reloadThePage();
+    await waitForTheAnswerTo(status);
+
+    expect(screen.queryByText(/Pensionikeskus is slower than usual/)).not.toBeInTheDocument();
+  });
 
   test('they can sign in with smart id by scanning the QR code', async () => {
     const backend = smartIdAuthenticationBackend(server, { language: 'en' });
@@ -186,6 +223,7 @@ describe('When a user is logging in', () => {
     smartIdAuthenticationBackend(server, {
       rememberedAccount: { firstName: 'Mari', lastName: 'Maasikas' },
     });
+    reloadThePage();
 
     userEvent.click(await screen.findByRole('button', { name: 'Continue as Mari' }));
 
@@ -550,6 +588,7 @@ describe('When a user is logging in', () => {
       rememberedAccount: { firstName: 'Mari', lastName: 'Maasikas' },
       verificationCode: '5678',
     });
+    reloadThePage();
 
     userEvent.click(await screen.findByRole('button', { name: 'Continue as Mari' }));
 
@@ -575,6 +614,7 @@ describe('When a user is logging in', () => {
         return res(ctx.status(204));
       }),
     );
+    reloadThePage();
     expect(await screen.findByRole('button', { name: 'Continue as Mari' })).toBeInTheDocument();
     userEvent.click(screen.getByRole('tab', { name: 'Mobile-ID' }));
     expect(await screen.findByPlaceholderText(/Identity code/gi)).toBeInTheDocument();
@@ -593,6 +633,7 @@ describe('When a user is logging in', () => {
       rememberedAccount: { firstName: 'Mari', lastName: 'Maasikas' },
       verificationCode: '5678',
     });
+    reloadThePage();
     userEvent.click(await screen.findByRole('button', { name: 'Continue as Mari' }));
     expect(await screen.findByText('5678')).toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
@@ -606,12 +647,13 @@ describe('When a user is logging in', () => {
     const backend = smartIdAuthenticationBackend(server, {
       rememberedAccount: { firstName: 'Mari', lastName: 'Maasikas' },
     });
+    reloadThePage();
     expect(await screen.findByRole('button', { name: 'Continue as Mari' })).toBeInTheDocument();
 
     userEvent.click(screen.getByRole('button', { name: /Not you/ }));
 
     expect(await screen.findByRole('button', { name: /^Log in$/ })).toBeInTheDocument();
-    expect(backend.rememberedAccount).toBeNull();
+    await waitFor(() => expect(backend.rememberedAccount).toBeNull());
     expect(backend.startedFlows).toEqual([]);
 
     userEvent.click(screen.getByRole('button', { name: /^Log in$/ }));
@@ -925,7 +967,7 @@ describe('When a user is logging in', () => {
     expect(await screen.findByPlaceholderText(/Identity code/gi)).toHaveValue('');
     expect(screen.getByRole('checkbox', { name: 'Remember me' })).not.toBeChecked();
     expect(screen.queryByText(/Aadu/)).not.toBeInTheDocument();
-    expect(backend.rememberedPerson).toBeNull();
+    await waitFor(() => expect(backend.rememberedPerson).toBeNull());
     expect(backend.rememberedPersonLogins).toBe(0);
   });
 

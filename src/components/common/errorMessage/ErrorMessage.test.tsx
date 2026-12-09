@@ -8,7 +8,166 @@ import ErrorMessage from './ErrorMessage';
 
 const MESSAGES = { en: translations, et: estonianTranslations };
 
+const REFUSAL_REASON = {
+  en: 'The person has no pension account.',
+  et: 'Isikul puudub pensionikonto.',
+};
+
+const pensionikeskusRefusal = (language: 'en' | 'et') => ({
+  code: 'mandate.processing.error.epis.refused',
+  message: REFUSAL_REASON[language],
+  arguments: [],
+});
+
+const unknownEpisError = {
+  code: 'mandate.processing.error.epis.unknown',
+  message: 'Unknown error from EPIS',
+};
+
+const RETRY_INTRO = {
+  en: /^An error occurred\. Please try again or reach out to us\.$/,
+  et: /^Esines viga\. Palun proovi uuesti või võta meiega ühendust\.$/,
+};
+
+const REJECTED_INTRO = {
+  en: /^Pensionikeskus rejected the application\.$/,
+  et: /^Pensionikeskus lükkas avalduse tagasi\.$/,
+};
+
 describe('ErrorMessage', () => {
+  it.each([
+    [
+      'en',
+      /^Reason: The person has no pension account\. If you have questions, write to tuleva@tuleva\.ee or call 644\s5100\.$/,
+    ],
+    [
+      'et',
+      /^Põhjus: Isikul puudub pensionikonto\. Kui sul on küsimusi, kirjuta tuleva@tuleva\.ee või helista 644\s5100\.$/,
+    ],
+  ] as const)(
+    'tells in %s that Pensionikeskus rejected the application, gives its reason once and ways to reach us instead of asking to retry',
+    (language, explanation) => {
+      render(
+        <IntlProvider locale={language} messages={MESSAGES[language]}>
+          <ErrorMessage errors={{ errors: [pensionikeskusRefusal(language)] }} />
+        </IntlProvider>,
+      );
+
+      expect(screen.getByText(REJECTED_INTRO[language])).toBeInTheDocument();
+      expect(screen.queryByText(RETRY_INTRO[language])).not.toBeInTheDocument();
+      expect(screen.getByText(REFUSAL_REASON[language], { exact: false })).toHaveTextContent(
+        explanation,
+      );
+      expect(screen.getByRole('link', { name: 'tuleva@tuleva.ee' })).toHaveAttribute(
+        'href',
+        'mailto:tuleva@tuleva.ee',
+      );
+      expect(screen.getByRole('link', { name: /^644\s5100$/ })).toHaveAttribute(
+        'href',
+        'tel:+3726445100',
+      );
+    },
+  );
+
+  it.each(['en', 'et'] as const)(
+    'tells in %s that Pensionikeskus rejected the application when it refused a rejoin for want of a stop application',
+    (language) => {
+      render(
+        <IntlProvider locale={language} messages={MESSAGES[language]}>
+          <ErrorMessage
+            errors={{
+              errors: [
+                {
+                  code: 'mandate.processing.error.epis.contributions.not.stopped.by.application',
+                  message: 'Contributions were not stopped by an application',
+                },
+              ],
+            }}
+          />
+        </IntlProvider>,
+      );
+
+      expect(screen.getByText(REJECTED_INTRO[language])).toBeInTheDocument();
+      expect(screen.queryByText(RETRY_INTRO[language])).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['en', /^Reason: The person has no pension account\./],
+    ['et', /^Põhjus: Isikul puudub pensionikonto\./],
+  ] as const)(
+    'keeps asking in %s to try again when a Pensionikeskus refusal comes with another error',
+    (language, refusal) => {
+      render(
+        <IntlProvider locale={language} messages={MESSAGES[language]}>
+          <ErrorMessage errors={{ errors: [pensionikeskusRefusal(language), unknownEpisError] }} />
+        </IntlProvider>,
+      );
+
+      expect(screen.getByText(RETRY_INTRO[language])).toBeInTheDocument();
+      expect(screen.queryByText(REJECTED_INTRO[language])).not.toBeInTheDocument();
+      expect(screen.getByText(refusal)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ['en', /^Unknown Estonian Pension Information system error Unknown error from EPIS$/],
+    ['et', /^Tundmatu Eesti Pensioni Infosüsteemi viga Unknown error from EPIS$/],
+  ] as const)(
+    'asks in %s to try again and shows the raw detail when Pensionikeskus failed without a reason',
+    (language, detail) => {
+      render(
+        <IntlProvider locale={language} messages={MESSAGES[language]}>
+          <ErrorMessage errors={{ errors: [unknownEpisError] }} />
+        </IntlProvider>,
+      );
+
+      expect(screen.getByText(RETRY_INTRO[language])).toBeInTheDocument();
+      expect(screen.getByText(detail)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [
+      'en',
+      /^According to Pensionikeskus, you already receive a pension, so you cannot rejoin the II\spillar right now\. If you have questions, write to tuleva@tuleva\.ee or call 644\s5100\.$/,
+    ],
+    [
+      'et',
+      /^Pensionikeskuse andmetel makstakse sulle juba pensioni, seega ei saa sa praegu II\ssambaga uuesti liituda\. Kui sul on küsimusi, kirjuta tuleva@tuleva\.ee või helista 644\s5100\.$/,
+    ],
+  ] as const)(
+    'tells in %s, without calling them a pensioner, that Pensionikeskus refused a rejoin because they already receive a pension',
+    (language, explanation) => {
+      render(
+        <IntlProvider locale={language} messages={MESSAGES[language]}>
+          <ErrorMessage
+            errors={{
+              errors: [
+                {
+                  code: 'mandate.processing.error.epis.receives.pension',
+                  message: 'Pensionikeskus records the person as receiving a pension',
+                },
+              ],
+            }}
+          />
+        </IntlProvider>,
+      );
+
+      expect(screen.getByText(REJECTED_INTRO[language])).toBeInTheDocument();
+      expect(screen.queryByText(RETRY_INTRO[language])).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/already receive a pension|makstakse sulle juba pensioni/),
+      ).toHaveTextContent(explanation);
+      expect(screen.queryByText(/records the person/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/pensionär|retired/i)).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'tuleva@tuleva.ee' })).toHaveAttribute(
+        'href',
+        'mailto:tuleva@tuleva.ee',
+      );
+    },
+  );
+
   it('explains a rejoin Pensionikeskus refused for want of a stop application, with ways to reach us and no raw detail', () => {
     render(
       <IntlProvider locale="en" messages={translations}>

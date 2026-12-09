@@ -262,7 +262,7 @@ describe('when the payment rate season is on and the payment rate nudge wins', (
         /From January\s1 you can contribute up to 6% straight from your gross salary/,
       ),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/application deadline is November\s30/)).toBeInTheDocument();
+    expect(await screen.findByText(/^November\s30$/, { selector: 'b' })).toHaveClass('highlight');
   });
 
   test('highlights the second pillar row and outlines every other action', async () => {
@@ -280,6 +280,12 @@ describe('when the payment rate season is on and the payment rate nudge wins', (
 
     expect(filledActions.length).toBe(1);
     expect(filledActions[0]).toHaveTextContent('Increase contribution');
+  });
+
+  test('keeps showing how much the saver has paid into the III pillar this year and last', async () => {
+    expect(await screen.findByText(/Now 2% →/)).toHaveTextContent('Now 2% → up to 6%');
+
+    expect(screen.getByText(/to your III\spillar this year and/)).toBeInTheDocument();
   });
 });
 
@@ -327,7 +333,7 @@ describe('when a leaver has filed an application for making contributions to the
 
   test('shows the filed rejoin application and when contributions start instead of a missing II pillar', async () => {
     expect(
-      await screen.findByText('You rejoined the II pillar. Contributions start on May 1, 2027.'),
+      await screen.findByText('You rejoined the II pillar. Contributions start on May 1, 2027'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/You have no II\spillar/)).not.toBeInTheDocument();
   });

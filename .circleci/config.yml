@@ -1,8 +1,8 @@
 version: 2.1
 orbs:
-  aws-cli: circleci/aws-cli@5.4.0
-  node: circleci/node@7.1.0
-  codecov: codecov/codecov@6.0.0
+  aws-cli: circleci/aws-cli@5.4.2
+  node: circleci/node@7.2.1
+  codecov: codecov/codecov@6.1.0
 
 references:
   workspace_root: &workspace_root /tmp/workspace
@@ -14,7 +14,7 @@ jobs:
   build-staging:
     executor:
       name: node/default
-      tag: '22.17.0'
+      tag: '24.22.1'
     steps:
       - *attach_workspace
       - checkout
@@ -34,7 +34,7 @@ jobs:
   test-staging:
     executor:
       name: node/default
-      tag: '22.17.0'
+      tag: '24.22.1'
     steps:
       - checkout
       - node/install-packages
@@ -65,7 +65,7 @@ jobs:
   build:
     executor:
       name: node/default
-      tag: '22.17.0'
+      tag: '24.22.1'
     steps:
       - *attach_workspace
       - checkout
@@ -85,7 +85,7 @@ jobs:
   test:
     executor:
       name: node/default
-      tag: '22.17.0'
+      tag: '24.22.1'
     steps:
       - checkout
       - node/install-packages
@@ -114,21 +114,36 @@ jobs:
             aws s3 cp /tmp/workspace/build s3://pension.tuleva.ee --recursive --exclude index.html
             aws s3 cp /tmp/workspace/build/index.html s3://pension.tuleva.ee/index.html
   notify-sentry-deploy:
+    parameters:
+      sentry-cli-version:
+        type: string
+        default: "4.6.0"
     docker:
       - image: cimg/base:stable
     steps:
       - checkout
       - *attach_workspace
+      - restore_cache:
+          keys:
+            - sentry-cli-<< parameters.sentry-cli-version >>-{{ arch }}
+      - run:
+          name: Install Sentry CLI if not cached
+          command: |
+            [ -x ~/.local/bin/sentry ] || curl -fsSL https://cli.sentry.dev/install | SENTRY_INSTALL_DIR="$HOME/.local/bin" bash -s -- --version << parameters.sentry-cli-version >> --no-modify-path --no-completions --no-agent-skills
+      - save_cache:
+          key: sentry-cli-<< parameters.sentry-cli-version >>-{{ arch }}
+          paths:
+            - ~/.local/bin/sentry
       - run:
           name: Create release and notify Sentry of deploy
           command: |
-            curl -sL https://sentry.io/get-cli/ | bash
-            export SENTRY_RELEASE=$(sentry-cli releases propose-version)
-            sentry-cli releases new -p $SENTRY_PROJECT $SENTRY_RELEASE
-            sentry-cli releases set-commits $SENTRY_RELEASE --auto
-            sentry-cli sourcemaps upload --release=$SENTRY_RELEASE /tmp/workspace/build
-            sentry-cli releases finalize $SENTRY_RELEASE
-            sentry-cli releases deploys $SENTRY_RELEASE new -e $SENTRY_ENVIRONMENT
+            export PATH="$HOME/.local/bin:$PATH"
+            export SENTRY_RELEASE=$(sentry release propose-version)
+            sentry release create "$SENTRY_RELEASE" --project "$SENTRY_PROJECT"
+            sentry release set-commits "$SENTRY_RELEASE" --auto
+            sentry sourcemap upload /tmp/workspace/build --release "$SENTRY_RELEASE" --no-rewrite
+            sentry release finalize "$SENTRY_RELEASE"
+            sentry release deploy "$SENTRY_RELEASE" "$SENTRY_ENVIRONMENT"
 
 workflows:
   version: 2

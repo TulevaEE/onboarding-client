@@ -621,7 +621,7 @@ describe('account page with a known tax win headroom', () => {
 
     openApp('/account');
 
-    expect(await screen.findByText(/with a tax win/)).toHaveTextContent(
+    expect(await screen.findByText(/in with a tax win$/)).toHaveTextContent(
       /^This year you can still put about 1240\s€ in with a tax win$/,
     );
   });

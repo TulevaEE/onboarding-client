@@ -7,16 +7,48 @@ import {
   IdEeInstructionsMessage,
 } from '../idEeInstructionsMessage/IdEeInstructionsMessage';
 import { isNoStopApplicationError, NoStopApplicationMessage } from './NoStopApplicationMessage';
+import { isEpisRefusedError, EpisRefusedMessage } from './EpisRefusedMessage';
+import { isReceivesPensionError, ReceivesPensionMessage } from './ReceivesPensionMessage';
 import './ErrorMessage.scss';
 
 const noop = () => null;
+
+const isPensionikeskusRefusal = ({ code }) =>
+  isEpisRefusedError(code) || isNoStopApplicationError(code) || isReceivesPensionError(code);
+
+const introMessageId = (errors) =>
+  errors.length > 0 && errors.every(isPensionikeskusRefusal)
+    ? 'error.messages.intro.pensionikeskus.rejected'
+    : 'error.messages.intro';
+
+const renderErrorDetail = (error) => {
+  if (isNoStopApplicationError(error.code)) {
+    return <NoStopApplicationMessage />;
+  }
+  if (isReceivesPensionError(error.code)) {
+    return <ReceivesPensionMessage />;
+  }
+  if (isEpisRefusedError(error.code)) {
+    return <EpisRefusedMessage reason={error.message} />;
+  }
+  return (
+    <>
+      {isIdEeInstructionsMessage(error.code) ? (
+        <IdEeInstructionsMessage id={error.code} />
+      ) : (
+        <FormattedMessage id={error.code} />
+      )}{' '}
+      {error.message}
+    </>
+  );
+};
 
 const ErrorMessage = ({ errors, onCancel, overlayed }) => {
   const content = (
     <div className="bg-white shadow-sm rounded-3 p-5 text-center">
       <p>
         <b>
-          <FormattedMessage id="error.messages.intro" />
+          <FormattedMessage id={introMessageId(errors.errors || [])} />
         </b>
       </p>
       {errors.errors &&
@@ -25,18 +57,7 @@ const ErrorMessage = ({ errors, onCancel, overlayed }) => {
             className="error-message__detail mx-auto text-body-secondary small text-pretty"
             key={index}
           >
-            {isNoStopApplicationError(error.code) ? (
-              <NoStopApplicationMessage />
-            ) : (
-              <>
-                {isIdEeInstructionsMessage(error.code) ? (
-                  <IdEeInstructionsMessage id={error.code} />
-                ) : (
-                  <FormattedMessage id={error.code} />
-                )}{' '}
-                {error.message}
-              </>
-            )}
+            {renderErrorDetail(error)}
           </p>
         ))}
       {onCancel !== noop ? (

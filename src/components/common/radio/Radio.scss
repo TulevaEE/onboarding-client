@@ -9,7 +9,9 @@
   padding: 1.5rem;
   width: 100%;
 
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out;
 
   &:not(&--disabled),
   &:not(&--disabled) > * {
@@ -96,4 +98,12 @@
     transform: scale(0);
     border-radius: 50%;
   }
+}
+
+.forced-dark .tv-radio:not(.tv-radio--selected):not(.tv-radio--disabled) .tv-radio__button {
+  border-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='9' fill='none' stroke='%23303030' stroke-width='2'/%3E%3C/svg%3E");
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
 }

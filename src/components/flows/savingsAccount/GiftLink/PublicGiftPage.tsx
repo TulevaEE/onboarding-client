@@ -2,14 +2,13 @@ import { FC, useState } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { useParams } from 'react-router-dom';
 import { captureException } from '@sentry/browser';
-import { logo } from '../../../common';
+import { TulevaLogo } from '../../../common/tulevaLogo/TulevaLogo';
 import { usePageTitle } from '../../../common/usePageTitle';
 import { PaymentBankButtons } from '../../thirdPillar/ThirdPillarPayment/PaymentBankButtons';
-import { BankKey } from '../../thirdPillar/ThirdPillarPayment/types';
+import { BankKey, paymentChannelFor } from '../../thirdPillar/ThirdPillarPayment/types';
 import { CurrencyInput } from '../../../common/input/CurrencyInput';
 import { SimpleList, SimpleListItem } from '../../../common/simpleList';
 import { Deposit, Defer, Verify } from '../InfoSection/assets';
-import { PaymentChannel } from '../../../common/apiModels';
 import { GiftBankDetails } from './GiftBankDetails';
 import { GiftDisclaimer } from './GiftDisclaimer';
 import { startGiftPayment, usePublicGiftLink } from './api/giftLink.api';
@@ -17,12 +16,18 @@ import { startGiftPayment, usePublicGiftLink } from './api/giftLink.api';
 const MONTONIO_MAX_AMOUNT = 15000;
 const MAX_MESSAGE_LENGTH = 300;
 
-const PAYMENT_CHANNEL_BY_BANK: Record<BankKey, PaymentChannel> = {
-  swedbank: 'SWEDBANK',
-  seb: 'SEB',
-  lhv: 'LHV',
-  luminor: 'LUMINOR',
-  coop: 'COOP',
+type UnavailableLink = 'notFound' | 'grownUp' | 'unavailable';
+
+const statusOf = (error: unknown) => (error as { status?: number } | null)?.status;
+
+const unavailableLinkFor = (status?: number): UnavailableLink => {
+  if (status === 404) {
+    return 'notFound';
+  }
+  if (status === 410) {
+    return 'grownUp';
+  }
+  return 'unavailable';
 };
 
 export const PublicGiftPage: FC = () => {
@@ -36,31 +41,22 @@ export const PublicGiftPage: FC = () => {
   const [bank, setBank] = useState<BankKey | 'other' | null>(null);
   const [submitError, setSubmitError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [recipientCameOfAge, setRecipientCameOfAge] = useState(false);
 
   if (isLoading) {
     return null;
   }
 
-  if (isError || !giftLink) {
-    const linkIsGone = (error as { status?: number } | null)?.status === 404;
+  if (isError || !giftLink || recipientCameOfAge) {
+    const unavailableLink = recipientCameOfAge ? 'grownUp' : unavailableLinkFor(statusOf(error));
     return (
       <GiftPageFrame>
         <div className="d-flex flex-column gap-3 text-center">
           <h1 className="m-0">
-            <FormattedMessage
-              id={
-                linkIsGone ? 'giftLink.public.notFound.title' : 'giftLink.public.unavailable.title'
-              }
-            />
+            <FormattedMessage id={`giftLink.public.${unavailableLink}.title`} />
           </h1>
           <p className="m-0 text-body-secondary">
-            <FormattedMessage
-              id={
-                linkIsGone
-                  ? 'giftLink.public.notFound.description'
-                  : 'giftLink.public.unavailable.description'
-              }
-            />
+            <FormattedMessage id={`giftLink.public.${unavailableLink}.description`} />
           </p>
         </div>
       </GiftPageFrame>
@@ -68,7 +64,7 @@ export const PublicGiftPage: FC = () => {
   }
 
   const payingByHand = bank === 'other' || (amount ?? 0) > MONTONIO_MAX_AMOUNT;
-  const paymentChannel = bank && bank !== 'other' ? PAYMENT_CHANNEL_BY_BANK[bank] : null;
+  const paymentChannel = paymentChannelFor(bank);
   const canSubmit = !!paymentChannel && !payingByHand && (amount ?? 0) >= 1 && !submitting;
   const canCarryAGreeting = !payingByHand;
 
@@ -87,6 +83,10 @@ export const PublicGiftPage: FC = () => {
       window.location.replace(url);
     } catch (e) {
       setSubmitting(false);
+      if (unavailableLinkFor(statusOf(e)) === 'grownUp') {
+        setRecipientCameOfAge(true);
+        return;
+      }
       setSubmitError(true);
       captureException(e);
     }
@@ -209,7 +209,7 @@ const GiftPageFrame: FC = ({ children }) => (
     <div className="container py-5">
       <div className="row justify-content-center">
         <div className="col-12 col-md-9 col-lg-7">
-          <img width="146" height="66" src={logo} alt="Tuleva" className="d-block mx-auto mb-5" />
+          <TulevaLogo width="146" height="66" className="d-block mx-auto mb-5" />
           {children}
         </div>
       </div>

@@ -98,6 +98,42 @@ describe('the gift page a giver opens', () => {
     expect(screen.queryByText('38888888888')).not.toBeInTheDocument();
   });
 
+  it('tells the giver how to keep supporting a child who has turned 18', async () => {
+    giftLinkBackend(410);
+
+    renderAt();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Gifts are no longer collected here' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The child has turned 18 and now manages their own account. To keep supporting them, transfer the money to them and they can make the payment from their own account.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('stops naming the child once they turn 18 while the giver is still filling in the form', async () => {
+    renderAt();
+    await findSubtitle();
+    userEvent.type(amountInput(), '100');
+    userEvent.click(screen.getByRole('radio', { name: 'LHV' }));
+    server.use(
+      rest.post('http://localhost/v1/gift-links/:token/payments', (req, res, ctx) =>
+        res(ctx.status(410)),
+      ),
+    );
+
+    userEvent.click(giveButton());
+
+    expect(
+      await screen.findByRole('heading', { name: 'Gifts are no longer collected here' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Mari Tamm/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('will not send a gift until there is an amount and a bank', async () => {
     renderAt();
     await findSubtitle();
@@ -140,6 +176,25 @@ describe('the gift page a giver opens', () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('https://montonio.example/pay'));
     expect(paymentRequest).toEqual({ amount: 50, paymentChannel: 'SWEDBANK' });
+  });
+
+  it.each([
+    ['Wise', 'WISE'],
+    ['Citadele', 'CITADELE'],
+    ['Revolut', 'REVOLUT'],
+    ['Bigbank', 'BIGBANK'],
+    ['N26', 'N26'],
+  ])('lets the giver pay from %s', async (bankName, paymentChannel) => {
+    giftPaymentBackend();
+
+    renderAt();
+    await findSubtitle();
+    userEvent.type(amountInput(), '50');
+    userEvent.click(screen.getByRole('radio', { name: bankName }));
+    userEvent.click(giveButton());
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('https://montonio.example/pay'));
+    expect(paymentRequest).toEqual({ amount: 50, paymentChannel });
   });
 
   it('says so when the payment cannot be started, instead of looking like it worked', async () => {

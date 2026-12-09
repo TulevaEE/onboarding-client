@@ -4,7 +4,6 @@ import { reducer as form } from 'redux-form';
 
 import { reducer as login } from './components/login';
 import { reducer as exchange } from './components/exchange';
-import { reducer as account } from './components/account';
 import { reducer as contactDetails } from './components/contact-details';
 import { reducer as thirdPillar } from './components/thirdPillar';
 import { reducer as aml } from './components/aml';
@@ -16,7 +15,6 @@ export default (history) => {
     router: connectRouter(history),
     login,
     exchange,
-    account,
     thirdPillar,
     contactDetails,
     form,
