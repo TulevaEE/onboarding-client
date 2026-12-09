@@ -2,7 +2,7 @@ import React from 'react';
 import { Redirect, useParams } from 'react-router-dom';
 import { FormattedMessage } from 'react-intl';
 import { useApplication } from '../../common/apiHooks';
-import { AuthenticationLoader } from '../../common';
+import { AuthenticationLoader, ErrorMessage } from '../../common';
 import { isSigningWithIdCard } from '../../common/authenticationManager';
 import { Loader } from '../../common/loader/Loader';
 import { ApplicationCard } from '../../account/ApplicationSection/ApplicationCards';
@@ -19,6 +19,8 @@ export const ConfirmCancellation: React.FunctionComponent = () => {
     challengeCode,
     signedMandateId,
     cancellationMandateId,
+    error,
+    resetError,
   } = useCancellationWithSigning();
   const { downloadPreview } = useCancellationPreview();
 
@@ -54,6 +56,7 @@ export const ConfirmCancellation: React.FunctionComponent = () => {
           overlayed
         />
       )}
+      {error && <ErrorMessage errors={error.body} onCancel={resetError} overlayed />}
       <p>
         <FormattedMessage
           id={
