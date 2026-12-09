@@ -7,6 +7,7 @@ import Loader from '../../common/loader';
 import { RejoinRefused } from './RejoinRefused';
 import { RejoinRefusalReason } from './RejoinRefusalReason';
 import styles from './RejoinNotYet.module.scss';
+import { Timeline, TimelineStep } from '../../common/timeline/Timeline';
 import { calendarFile, googleCalendarEvent, morningBeforeDeadline } from './calendarReminder';
 
 const MONTHS_THE_WINDOW_STAYS_OPEN = 3;
@@ -88,35 +89,27 @@ export const RejoinNotYet = ({ filingOpens }: { filingOpens: string }) => {
   return (
     <RejoinRefused
       details={
-        <ol
-          className={styles.timeline}
-          aria-label={formatMessage({ id: 'secondPillarRejoin.notYet.timeline' })}
-        >
-          <li className={styles.past}>
-            <span className={styles.caption}>
-              <FormattedMessage id="secondPillarRejoin.notYet.left" />
-            </span>{' '}
-            <span className={styles.date}>
-              {formatMonth(dayInTallinn(withdrawal.creationTime))}
-            </span>
-          </li>
-          <li className={styles.past}>
-            <span className={styles.caption}>
-              <FormattedMessage id="secondPillarRejoin.notYet.ended" />
-            </span>{' '}
-            <span className={styles.date}>{formatMonth(ended.format(DAY))}</span>
-          </li>
-          <li className={styles.today} aria-current="date">
-            <span className={styles.caption}>
-              <FormattedMessage id="secondPillarRejoin.notYet.today" />
-            </span>{' '}
-            <span className={styles.date}>{formatMonth(today)}</span>
-          </li>
-          <li className={styles.next}>
-            <span className={styles.caption}>
-              <FormattedMessage id="secondPillarRejoin.notYet.apply" />
-            </span>{' '}
-            <span className={styles.date}>{monthRange(moment(filingOpens), lastFilingMonth)}</span>
+        <Timeline label={formatMessage({ id: 'secondPillarRejoin.notYet.timeline' })}>
+          <TimelineStep
+            tense="past"
+            caption={<FormattedMessage id="secondPillarRejoin.notYet.left" />}
+            date={formatMonth(dayInTallinn(withdrawal.creationTime))}
+          />
+          <TimelineStep
+            tense="past"
+            caption={<FormattedMessage id="secondPillarRejoin.notYet.ended" />}
+            date={formatMonth(ended.format(DAY))}
+          />
+          <TimelineStep
+            tense="today"
+            caption={<FormattedMessage id="secondPillarRejoin.notYet.today" />}
+            date={formatMonth(today)}
+          />
+          <TimelineStep
+            tense="next"
+            caption={<FormattedMessage id="secondPillarRejoin.notYet.apply" />}
+            date={monthRange(moment(filingOpens), lastFilingMonth)}
+          >
             <span className={styles.reminder}>
               <FormattedMessage id="secondPillarRejoin.notYet.reminder" />{' '}
               <a href={googleCalendarEvent(reminder)} target="_blank" rel="noopener noreferrer">
@@ -127,14 +120,13 @@ export const RejoinNotYet = ({ filingOpens }: { filingOpens: string }) => {
                 iCal
               </a>
             </span>
-          </li>
-          <li className={styles.future}>
-            <span className={styles.caption}>
-              <FormattedMessage id="secondPillarRejoin.notYet.restart" />
-            </span>{' '}
-            <span className={styles.date}>{formatMonth(restart.format(DAY))}</span>
-          </li>
-        </ol>
+          </TimelineStep>
+          <TimelineStep
+            tense="future"
+            caption={<FormattedMessage id="secondPillarRejoin.notYet.restart" />}
+            date={formatMonth(restart.format(DAY))}
+          />
+        </Timeline>
       }
     >
       <WaitLead filingOpens={filingOpens} today={today} />
