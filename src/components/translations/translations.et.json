@@ -2456,7 +2456,7 @@
   "secondPillarRejoin.notYet.left": "Esitasid raha väljavõtmise avalduse",
   "secondPillarRejoin.notYet.lead": "Sissemaksed saavad uuesti alata viis aastat pärast nende lõppemist, avalduse saad esitada {yearsAhead, select, 0 {sel aastal} 1 {järgmisel aastal} other {{yearsAhead} aasta pärast}}.",
   "secondPillarRejoin.notYet.today": "Täna",
-  "pensionAccountNumber.title": "Sinu pensionikonto number",
+  "pensionAccountNumber.title": "Sinu pensioni\u00ADkonto number",
   "pensionAccountNumber.whenNeeded": "Millal seda vaja läheb",
   "pensionAccountNumber.whenNeeded.employer": "Tööandja maksab sinu III sambasse otse palgast.",
   "pensionAccountNumber.whenNeeded.employerLink": "Avaldus tööandjale",

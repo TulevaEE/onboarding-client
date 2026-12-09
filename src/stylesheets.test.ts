@@ -14,11 +14,10 @@ const fromNodeModules = {
 
 const isPartial = (path: string) => basename(path).startsWith('_');
 
-const isGlobalStylesheet = (path: string) =>
-  path.endsWith('.scss') && !path.endsWith('.module.scss') && !isPartial(path);
+const isStylesheet = (path: string) => path.endsWith('.scss') && !isPartial(path);
 
-const globalStylesheets = () =>
-  readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' }).filter(isGlobalStylesheet).sort();
+const stylesheets = () =>
+  readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' }).filter(isStylesheet).sort();
 
 const emitsBootstrap = (path: string) =>
   compile(join(sourceRoot, path), {
@@ -26,10 +25,10 @@ const emitsBootstrap = (path: string) =>
     logger: Logger.silent,
   }).css.includes('[data-bs-theme=light]');
 
-describe('global stylesheets', () => {
+describe('stylesheets', () => {
   jest.setTimeout(120_000);
 
   it('emit Bootstrap only from index.scss, so no other one can paint over its overrides', () => {
-    expect(globalStylesheets().filter(emitsBootstrap)).toEqual(['components/index.scss']);
+    expect(stylesheets().filter(emitsBootstrap)).toEqual(['components/index.scss']);
   });
 });
