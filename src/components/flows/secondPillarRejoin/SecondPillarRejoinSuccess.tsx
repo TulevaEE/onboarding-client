@@ -60,6 +60,7 @@ const RejoinSuccess = ({
         <ContributionRows
           restartDate={contributionStartDate}
           rateOnRestart={currentRateUntilNewOne?.currentRate ?? paymentRate}
+          rateOnRestartNote={<FormattedMessage id="secondPillarRejoin.success.taxFree" />}
           newRate={
             currentRateUntilNewOne && {
               from: currentRateUntilNewOne.newRateFrom,

@@ -132,7 +132,7 @@ describe('Second pillar payment rate success screen', () => {
     expect(
       await main().findByText(
         paragraphReading(
-          'From September 1, 2024, you will pay 6% of your gross salary into the II pillar.',
+          'From September 1, 2024, you will pay 6% of your gross salary into the II pillar. The change takes effect automatically.',
         ),
       ),
     ).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('Second pillar payment rate success screen', () => {
     ).toBeInTheDocument();
   });
 
-  test('lists the current rate from the restart and the new one from January, when the pending rejoin restarts contributions first', async () => {
+  test('lists the current rate from the restart and the new one from January, and says the change needs nothing more from them, when the pending rejoin restarts contributions first', async () => {
     stoppedContributions();
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
@@ -167,9 +167,10 @@ describe('Second pillar payment rate success screen', () => {
 
     expect(await summaryRows()).toEqual([
       'Contributions start September 1, 2024',
-      'Your contribution free of income tax 2% of gross salary',
+      'Your contribution 2% of gross salary',
       'From January 1, 2025 6% of gross salary',
     ]);
+    expect(main().getByText('The change takes effect automatically.')).toBeInTheDocument();
     expect(main().queryByRole('list', { name: 'Contribution timeline' })).not.toBeInTheDocument();
   });
 
@@ -184,7 +185,7 @@ describe('Second pillar payment rate success screen', () => {
 
     expect(await summaryRows()).toEqual([
       'Contributions start September 1, 2024',
-      'Your contribution free of income tax 2% of gross salary',
+      'Your contribution 2% of gross salary',
       'From January 1, 2025 6% of gross salary',
     ]);
   });
@@ -200,7 +201,7 @@ describe('Second pillar payment rate success screen', () => {
 
     expect(await summaryRows()).toEqual([
       'Contributions start September 1, 2024',
-      'Your contribution free of income tax 4% of gross salary',
+      'Your contribution 4% of gross salary',
       'From January 1, 2025 6% of gross salary',
     ]);
   });
@@ -226,7 +227,7 @@ describe('Second pillar payment rate success screen', () => {
     expect(
       await main().findByText(
         paragraphReading(
-          'From May 1, 2025, you will pay 6% of your gross salary into the II pillar.',
+          'From May 1, 2025, you will pay 6% of your gross salary into the II pillar. The change takes effect automatically.',
         ),
       ),
     ).toBeInTheDocument();

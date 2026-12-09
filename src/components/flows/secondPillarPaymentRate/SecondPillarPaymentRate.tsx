@@ -8,6 +8,7 @@ import { Recommended } from '../../common/Recommended';
 import { usePageTitle } from '../../common/usePageTitle';
 import { useSecondPillarPaymentRate } from './hooks';
 import { PaymentRate } from './types';
+import { useRateOnDay } from './rateOnDay';
 import { useMandateDeadlines, useMe } from '../../common/apiHooks';
 import {
   formatDateFromWithYear,
@@ -72,6 +73,7 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
 
   const { data: mandateDeadlines } = useMandateDeadlines();
   const contributions = useStoppedContributions();
+  const rateOnRestart = useRateOnDay(contributions.restartDate);
 
   const dismissNudge = () => {
     postPaymentRateRedirectDismissal().catch(() => {});
@@ -85,7 +87,7 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
     changePaymentRate(rate);
   };
 
-  if (!user || contributions.loading) {
+  if (!user || contributions.loading || (contributions.stopped && rateOnRestart.loading)) {
     return <Loader className="align-middle my-4" />;
   }
 
@@ -168,6 +170,7 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
           <div className="mb-5">
             <ChangeIntro
               contributions={contributions}
+              rateOnRestart={rateOnRestart.rate}
               isDecreasingScenario={isDecreasingScenario}
               mandateDeadlines={mandateDeadlines}
             />
@@ -299,9 +302,11 @@ const NoContributionToChange = () => (
 
 const StoppedIntro = ({
   restartDate,
+  rateOnRestart,
   paymentRateFulfillmentDate,
 }: {
   restartDate: string | null;
+  rateOnRestart: number | null;
   paymentRateFulfillmentDate: string;
 }) => {
   if (restartDate && !restartsBefore(restartDate, paymentRateFulfillmentDate)) {
@@ -321,6 +326,7 @@ const StoppedIntro = ({
           id="secondPillarPaymentRate.applicationDeadline.restartBeforeNewRate"
           values={{
             restartDate: formatDateOnWithYear(restartDate),
+            rateOnRestart: rateOnRestart ?? 'unknown',
             paymentRateFulfillmentDate: formatDateFromWithYear(paymentRateFulfillmentDate),
           }}
         />
@@ -336,10 +342,12 @@ const StoppedIntro = ({
 
 const ChangeIntro = ({
   contributions,
+  rateOnRestart,
   isDecreasingScenario,
   mandateDeadlines,
 }: {
   contributions: StoppedContributions;
+  rateOnRestart: number | null;
   isDecreasingScenario: boolean;
   mandateDeadlines: MandateDeadlines | undefined;
 }) => {
@@ -350,6 +358,7 @@ const ChangeIntro = ({
     return (
       <StoppedIntro
         restartDate={contributions.restartDate}
+        rateOnRestart={rateOnRestart}
         paymentRateFulfillmentDate={mandateDeadlines.paymentRateFulfillmentDate}
       />
     );

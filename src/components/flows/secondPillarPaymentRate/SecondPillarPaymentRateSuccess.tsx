@@ -128,17 +128,22 @@ const StoppedDescription = ({
     );
   }
   return (
-    <ul
-      className="list-unstyled text-start mx-auto mb-0"
-      style={{ maxWidth: '26rem' }}
-      aria-label={formatMessage({ id: 'secondPillarRejoin.success.summary' })}
-    >
-      <ContributionRows
-        restartDate={restartDate}
-        rateOnRestart={rateOnRestart}
-        newRate={{ from: paymentRateFulfillmentDate, rate: paymentRate }}
-      />
-    </ul>
+    <>
+      <ul
+        className="list-unstyled text-start mx-auto mb-0"
+        style={{ maxWidth: '26rem' }}
+        aria-label={formatMessage({ id: 'secondPillarRejoin.success.summary' })}
+      >
+        <ContributionRows
+          restartDate={restartDate}
+          rateOnRestart={rateOnRestart}
+          newRate={{ from: paymentRateFulfillmentDate, rate: paymentRate }}
+        />
+      </ul>
+      <p className="mt-4 mb-0">
+        <FormattedMessage id="secondPillarPaymentRateSuccess.takesEffectAutomatically" />
+      </p>
+    </>
   );
 };
 

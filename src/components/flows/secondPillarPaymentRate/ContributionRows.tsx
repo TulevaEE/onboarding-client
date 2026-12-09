@@ -1,3 +1,4 @@
+import { ReactNode } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { formatDateFromWithYear, formatDateYear } from '../../common/dateFormatter';
 import { SummaryItem } from '../common/SummaryItem';
@@ -7,10 +8,12 @@ export type NewRate = { from: string; rate: number | undefined };
 export const ContributionRows = ({
   restartDate,
   rateOnRestart,
+  rateOnRestartNote,
   newRate,
 }: {
   restartDate: string;
   rateOnRestart: number | null;
+  rateOnRestartNote?: ReactNode;
   newRate: NewRate | null;
 }) => (
   <>
@@ -20,7 +23,7 @@ export const ContributionRows = ({
     {rateOnRestart !== null && (
       <SummaryItem
         label={<FormattedMessage id="secondPillarRejoin.paymentRate.label" />}
-        note={<FormattedMessage id="secondPillarRejoin.success.taxFree" />}
+        note={rateOnRestartNote}
       >
         <FormattedMessage
           id="secondPillarRejoin.paymentRate.value"

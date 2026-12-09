@@ -64,9 +64,9 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
   });
 
   const waitingIntro =
-    /^You are not paying II\spillar contributions at the moment\. Your choice will apply once they start again\. You can change your choice every year until the end of November\.$/;
+    /^You are not paying II\spillar contributions at the moment\. The contribution you choose will apply once they start again\. You can change your contribution every year until the end of November\.$/;
 
-  test('says the choice applies once contributions start again instead of promising a bigger tax benefit', async () => {
+  test('says the chosen contribution applies once contributions start again instead of promising a bigger tax benefit', async () => {
     openPaymentRatePage(2);
 
     expect(
@@ -76,7 +76,7 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     expect(screen.queryByText('Increase your II pillar tax benefits')).not.toBeInTheDocument();
   });
 
-  test('names no date for the choice while nobody knows when contributions restart', async () => {
+  test('names no date for the chosen contribution while nobody knows when contributions restart', async () => {
     openPaymentRatePage(2);
 
     expect(await screen.findByText(waitingIntro)).toBeInTheDocument();
@@ -90,17 +90,29 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     expect(screen.queryByText(/is currently 6%/)).not.toBeInTheDocument();
   });
 
-  test('names the restart and the day the choice applies in one sentence, without a timeline beside the choices, when the pending rejoin restarts them first', async () => {
+  test('names the restart at the rate on file and the day the chosen contribution applies, without a timeline beside the choices, when the pending rejoin restarts them first', async () => {
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2027-05-01')]);
-    openPaymentRatePage(2);
+    openPaymentRatePage(4);
 
     expect(
       await screen.findByText(
-        /^You are not paying II\spillar contributions at the moment\. They start again on May\s1,\s2027, and your choice applies from January\s1,\s2028\. You can change your choice every year until the end of November\.$/,
+        /^You are not paying II\spillar contributions at the moment\. They start again on May\s1,\s2027, at 4% of your gross salary at first\. The contribution you choose applies from January\s1,\s2028\. You can change your contribution every year until the end of November\.$/,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Contribution timeline' })).not.toBeInTheDocument();
+  });
+
+  test('names the restart without a rate when the rate paid on that day cannot be told', async () => {
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [pendingRejoinRestartingOn('2027-05-01')]);
+    openPaymentRatePage(2, 4);
+
+    expect(
+      await screen.findByText(
+        /^You are not paying II\spillar contributions at the moment\. They start again on May\s1,\s2027\. The contribution you choose applies from January\s1,\s2028\. You can change your contribution every year until the end of November\.$/,
+      ),
+    ).toBeInTheDocument();
   });
 
   test('stops asking for their applications when they cannot be loaded, instead of asking again on every render', async () => {
@@ -128,7 +140,7 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
 
     expect(
       await screen.findByText(
-        /^From May 1, 2028, you will pay II\spillar contributions again at the rate you choose\. You can change your choice every year until the end of November\.$/,
+        /^From May 1, 2028, you will pay II\spillar contributions again at the rate you choose\. You can change your contribution every year until the end of November\.$/,
       ),
     ).toBeInTheDocument();
   });
@@ -140,7 +152,7 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
 
     expect(
       await screen.findByText(
-        /^From January 1, 2028, you will pay II\spillar contributions again at the rate you choose\. You can change your choice every year until the end of November\.$/,
+        /^From January 1, 2028, you will pay II\spillar contributions again at the rate you choose\. You can change your contribution every year until the end of November\.$/,
       ),
     ).toBeInTheDocument();
   });
