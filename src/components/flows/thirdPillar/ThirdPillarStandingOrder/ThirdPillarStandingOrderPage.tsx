@@ -79,7 +79,7 @@ export const ThirdPillarStandingOrderPage = () => {
 
   return (
     <div className="col-12 col-md-11 col-lg-8 mx-auto text-pretty">
-      <h1 className="mb-3 text-balance">
+      <h1 className="mb-3">
         <FormattedMessage id="thirdPillarStandingOrder.title" />
       </h1>
       <p className="mb-4">
@@ -166,7 +166,7 @@ const ChangedQuestion = ({
   onShowSteps: () => void;
 }) => (
   <div className="col-12 col-md-11 col-lg-8 mx-auto text-center py-5">
-    <h1 className="mb-4 text-balance">
+    <h1 className="mb-4">
       <FormattedMessage id="thirdPillarStandingOrder.changedQuestion.title" />
     </h1>
     <div className="d-flex flex-column flex-sm-row-reverse justify-content-center gap-2">

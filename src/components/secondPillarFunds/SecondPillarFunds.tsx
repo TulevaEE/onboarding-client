@@ -539,7 +539,7 @@ export const SecondPillarFunds = () => {
   return (
     <div className="col-12 col-lg-10 mx-auto">
       <header className="text-center mx-auto">
-        <h1 className="text-balance">
+        <h1>
           <FormattedMessage id="secondPillarFunds.title" />
         </h1>
         <p className="lead text-pretty mt-3">

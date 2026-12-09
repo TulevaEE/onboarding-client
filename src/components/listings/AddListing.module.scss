@@ -1,5 +1,4 @@
-@import '../variables';
-@import '~bootstrap/scss/bootstrap.scss';
+@import '../bootstrap-tools';
 
 .inputGroup {
   @include media-breakpoint-down(sm) {

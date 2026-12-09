@@ -7,7 +7,7 @@ export const RejoinRefused = ({
   details,
 }: PropsWithChildren<{ details?: ReactNode }>) => (
   <>
-    <h1 className="mb-4 text-balance">
+    <h1 className="mb-4">
       <FormattedMessage id="pageTitle.secondPillarRejoin" />
     </h1>
     <p className="mb-4 text-pretty">{children}</p>

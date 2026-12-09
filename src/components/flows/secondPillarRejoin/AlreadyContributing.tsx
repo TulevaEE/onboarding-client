@@ -41,7 +41,7 @@ export const AlreadyContributing = ({ paymentRate }: { paymentRate: number | und
 
   return (
     <>
-      <h1 className="mb-4 text-balance">
+      <h1 className="mb-4">
         <FormattedMessage id="pageTitle.secondPillarRejoin" />
       </h1>
       <p className="mb-4 text-pretty">

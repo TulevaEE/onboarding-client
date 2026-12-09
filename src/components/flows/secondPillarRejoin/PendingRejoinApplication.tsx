@@ -6,7 +6,7 @@ import { isDateSameOrBeforeCancellationDeadline } from '../../account/Applicatio
 
 export const PendingRejoinApplication = ({ application }: { application: RejoinApplication }) => (
   <>
-    <h1 className="mb-4 text-balance">
+    <h1 className="mb-4">
       <FormattedMessage id="secondPillarRejoin.pending.heading" />
     </h1>
     <ApplicationCard application={application} allowedActions={['CANCEL']} />
