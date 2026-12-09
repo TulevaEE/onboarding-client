@@ -83,9 +83,10 @@ describe('2nd pillar success screen after choosing a fund for contributions', ()
 
     expect(
       await main().findByText(
-        /^You are not paying II pillar contributions at the moment\. When they start again, they will go to your selected pension fund\. You can rejoin from April 1, 2099\./,
+        /^You are not paying II pillar contributions at the moment\. When they start again, they will go to your selected pension fund\./,
       ),
     ).toBeInTheDocument();
+    expect(main().getByText('You can rejoin from April 1, 2099.')).toHaveClass('d-block');
     expect(main().queryByText(/next payment/)).not.toBeInTheDocument();
   });
 

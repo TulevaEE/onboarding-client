@@ -27,6 +27,7 @@ import { canAccessWithdrawals } from '../flows/withdrawals/utils';
 import { getBankName } from '../common/iban';
 import { usePaymentRateRedirect } from './usePaymentRateRedirect';
 import { PortfolioLoader, SavingsFundStatementLoader } from './PortfolioLoader';
+import { useStoppedContributions } from '../flows/secondPillarRejoin/StoppedContributions';
 
 export function PersonAccountPage(
   props = {
@@ -43,6 +44,9 @@ export function PersonAccountPage(
   usePaymentRateRedirect(props.paymentRateRedirectReady === true);
 
   const { data: fundPensionStatus, loading: isFundPensionStatusLoading } = useFundPensionStatus();
+  const secondPillarContributions = useStoppedContributions();
+  const contributionCanChange =
+    !secondPillarContributions.loading && !secondPillarContributions.cannotRestart;
   const { data: memberCapitalListingsCount } = useMemberCapitalListingCount();
   const { data: savingsFundBalance, isLoading: loadingSavingsFundBalance } =
     useSavingsFundBalance();
@@ -155,9 +159,11 @@ export function PersonAccountPage(
           <SectionHeading titleId="accountStatement.secondPillar.heading">
             {shouldShowSecondPillarActions() && (
               <>
-                <Link className="icon-link" to="/2nd-pillar-payment-rate">
-                  <FormattedMessage id="account.status.choice.paymentRate.change" />
-                </Link>
+                {contributionCanChange && (
+                  <Link className="icon-link" to="/2nd-pillar-payment-rate">
+                    <FormattedMessage id="account.status.choice.paymentRate.change" />
+                  </Link>
+                )}
                 <Link className="icon-link" to="/2nd-pillar-flow">
                   <FormattedMessage id="change.my.pension.fund" />
                 </Link>

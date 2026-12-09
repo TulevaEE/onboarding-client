@@ -11,6 +11,8 @@ import {
   applicationsBackend,
   fundPensionStatusBackend,
   pensionAccountStatementBackend,
+  rejoinPermissionBackend,
+  userBackend,
   userConversionBackend,
   useTestBackends,
   useTestBackendsExcept,
@@ -131,6 +133,49 @@ describe('happy path', () => {
   test('shows PIK account with bank name in account statement', async () => {
     expect(await screen.findByText('Hi, John Doe')).toBeInTheDocument();
     expect(await screen.findByText('Swedbank PIK')).toBeInTheDocument();
+  });
+});
+
+describe('II pillar heading links for a saver who pays no contributions', () => {
+  const stoppedContributions = {
+    contributing: false,
+    restartDate: null,
+    rejoinPossibleFrom: '2027-12-01',
+  };
+
+  const neverShowsLink = (name: string) =>
+    screen.findByRole('link', { name }, { timeout: 1500 }).then(
+      () => false,
+      () => true,
+    );
+
+  beforeEach(() => {
+    initializeConfiguration();
+    useTestBackends(server);
+    userBackend(server, { secondPillarContributions: stoppedContributions });
+  });
+
+  test('hides the contribution change link once contributions cannot restart after a payout', async () => {
+    rejoinPermissionBackend(server, { permitted: false, decision: 'CONTRIBUTIONS_CANNOT_RESTART' });
+    initializeComponent();
+    history.push('/account');
+
+    expect(await screen.findByRole('link', { name: /^Change II\spillar fund$/ })).toHaveAttribute(
+      'href',
+      '/2nd-pillar-flow',
+    );
+    expect(await neverShowsLink('Change contribution')).toBe(true);
+  });
+
+  test('keeps the contribution change link for a saver who is waiting to rejoin', async () => {
+    rejoinPermissionBackend(server, { permitted: false });
+    initializeComponent();
+    history.push('/account');
+
+    expect(await screen.findByRole('link', { name: 'Change contribution' })).toHaveAttribute(
+      'href',
+      '/2nd-pillar-payment-rate',
+    );
   });
 });
 

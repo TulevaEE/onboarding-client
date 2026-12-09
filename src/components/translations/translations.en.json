@@ -2355,6 +2355,7 @@
   "secondPillarRejoin.review.rejoin.title": "II pillar application for making contributions",
   "secondPillarRejoin.review.paymentRate": "My contribution is {rate}% of my gross salary",
   "secondPillarRejoin.review.paymentRate.title": "II pillar contribution rate application",
+  "secondPillarRejoin.review.paymentRate.changeYearly": "You can change your contribution every year until the end of November.",
   "secondPillarRejoin.review.fund": "Future contributions go to {fund}",
   "secondPillarRejoin.review.fund.title": "II pillar fund selection application",
   "secondPillarRejoin.review.intro": "I submit the following applications:",

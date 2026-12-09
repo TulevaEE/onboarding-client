@@ -701,6 +701,19 @@ describe('When an eligible person rejoins the II pillar', () => {
     );
   });
 
+  test('tells them under the new contribution that they can change it every year until the end of November', async () => {
+    await renderAt('/2nd-pillar-rejoin');
+    userEvent.click(nextButton());
+
+    expect(
+      within(
+        screen.getByRole('region', { name: /^My contribution is 6% of my gross salary$/ }),
+      ).getByRole('note'),
+    ).toHaveTextContent(
+      /^You can change your contribution every year until the end of November\.$/,
+    );
+  });
+
   test('names the day in Estonia as the last day to cancel, while the browser is still on the day before', async () => {
     mandateDeadlinesBackend(server, DEADLINE_JUST_PAST_MIDNIGHT_IN_ESTONIA);
     await renderAt('/2nd-pillar-rejoin');
@@ -736,9 +749,16 @@ describe('When an eligible person rejoins the II pillar', () => {
     render('/2nd-pillar-rejoin', new QueryClient(), 'et');
     userEvent.click(await screen.findByRole('button', { name: 'Edasi' }));
 
-    expect(screen.getByRole('note')).toHaveTextContent(
-      /Kuni 30\.\s+novembrini saad avalduse oma konto lehel tühistada\.$/,
-    );
+    expect(
+      within(screen.getByRole('region', { name: /^Hakkan uuesti II\ssambasse koguma$/ })).getByRole(
+        'note',
+      ),
+    ).toHaveTextContent(/Kuni 30\.\s+novembrini saad avalduse oma konto lehel tühistada\.$/);
+    expect(
+      within(
+        screen.getByRole('region', { name: /^Minu sissemakse on 6% brutopalgast$/ }),
+      ).getByRole('note'),
+    ).toHaveTextContent(/^Sissemakse suurust saad muuta igal aastal novembri lõpuni\.$/);
 
     userEvent.click(screen.getByRole('checkbox', { name: /prospektide/ }));
     userEvent.click(screen.getByRole('button', { name: 'Allkirjastan ja saadan' }));

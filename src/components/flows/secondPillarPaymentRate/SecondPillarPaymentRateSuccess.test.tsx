@@ -123,6 +123,14 @@ describe('Second pillar payment rate success screen', () => {
     ).not.toBeInTheDocument();
   });
 
+  test('puts the day a waiting saver may rejoin on a line of its own', async () => {
+    stoppedContributions();
+    rejoinPermissionBackend(server, { permitted: false });
+    showSuccessAfterChoosing6Percent();
+
+    expect(await main().findByText('You can rejoin from April 1, 2099.')).toHaveClass('d-block');
+  });
+
   test('names one rate from the restart when the rate chosen is the one paid from then anyway', async () => {
     stoppedContributions({ current: 6, pending: null });
     rejoinPermissionBackend(server, { permitted: true });

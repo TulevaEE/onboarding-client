@@ -2444,6 +2444,7 @@
   "secondPillarRejoin.review.rejoin.title": "II samba sissemaksete tasumise avaldus",
   "secondPillarRejoin.review.paymentRate": "Minu sissemakse on {rate}% brutopalgast",
   "secondPillarRejoin.review.paymentRate.title": "II samba sissemakse määra muutmise avaldus",
+  "secondPillarRejoin.review.paymentRate.changeYearly": "Sissemakse suurust saad muuta igal aastal novembri lõpuni.",
   "secondPillarRejoin.review.fund": "Sissemaksed lähevad fondi {fund}",
   "secondPillarRejoin.review.fund.title": "II samba valikuavaldus",
   "secondPillarRejoin.review.intro": "Esitan järgmised avaldused:",

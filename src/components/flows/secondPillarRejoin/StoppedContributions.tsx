@@ -42,9 +42,11 @@ export const RejoinDateAhead = ({ date }: { date: string | null }) =>
   date ? (
     <>
       {' '}
-      <FormattedMessage
-        id="secondPillarRejoin.rejoinPossibleFrom"
-        values={{ date: formatDateFromWithYear(date) }}
-      />
+      <span className="d-block">
+        <FormattedMessage
+          id="secondPillarRejoin.rejoinPossibleFrom"
+          values={{ date: formatDateFromWithYear(date) }}
+        />
+      </span>
     </>
   ) : null;

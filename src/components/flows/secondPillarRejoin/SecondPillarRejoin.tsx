@@ -344,6 +344,11 @@ const RejoinApplication = ({
             <ApplicationCard
               id="rejoin-payment-rate"
               titleId="secondPillarRejoin.review.paymentRate.title"
+              notes={
+                <p role="note" className="mt-3 mb-0">
+                  <FormattedMessage id="secondPillarRejoin.review.paymentRate.changeYearly" />
+                </p>
+              }
             >
               <FormattedMessage
                 id="secondPillarRejoin.review.paymentRate"
