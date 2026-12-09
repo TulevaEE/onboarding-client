@@ -15,7 +15,8 @@ export type HeadroomFigures = {
 };
 
 export const awaitsExpectedIncome = (headroom: ThirdPillarTaxHeadroom) =>
-  headroom.expectedIncomeBasis === 'NO_DATA' && headroom.limit === 0;
+  headroom.expectedIncomeBasis === 'NO_DATA' &&
+  headroom.expectedIncome.every(({ source }) => source === 'ESTIMATED');
 
 export const invitesHeadroomCalculation = (headroom: ThirdPillarTaxHeadroom | null | undefined) =>
   headroom === null || (!!headroom && awaitsExpectedIncome(headroom));

@@ -658,6 +658,29 @@ describe('III pillar tax win headroom', () => {
     expect(screen.queryByText(/We assumed/)).not.toBeInTheDocument();
   });
 
+  test('says there is no tax win once the person without tax data enters an income below the tax-free amount', async () => {
+    thirdPillarTaxHeadroomBackend(server, NO_DATA_HEADROOM);
+    const yearlyIncomes = yearlyIncomeBackend(server, {
+      ...NO_DATA_HEADROOM,
+      expectedIncome: NO_DATA_HEADROOM.expectedIncome.map((month) => ({
+        ...month,
+        amount: 400,
+        source: 'CORRECTED' as const,
+      })),
+    });
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    userEvent.type(await screen.findByLabelText('Income this year'), '4800');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: /^Your income this year gives no III\spillar tax win$/,
+      }),
+    ).toBeInTheDocument();
+    expect(yearlyIncomes()).toEqual([4800]);
+  });
+
   test('opens the payment with the remaining amount filled in', async () => {
     thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
 
