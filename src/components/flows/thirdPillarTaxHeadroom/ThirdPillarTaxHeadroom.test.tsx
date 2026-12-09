@@ -395,6 +395,58 @@ describe('III pillar tax win headroom', () => {
     expect((await amountInput()).value).toBe('2740');
   });
 
+  test('saves an income the person changed just before leaving the page', async () => {
+    thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
+    const corrections = expectedIncomeCorrectionBackend(server, DECEMBER_BONUS_HEADROOM);
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    openMonths();
+    const december = screen.getByLabelText('Expected income December');
+    userEvent.clear(december);
+    userEvent.type(december, '12500');
+    userEvent.click(screen.getByRole('link', { name: 'Back to account page' }));
+
+    await waitFor(() => expect(corrections()).toEqual([{ month: '2026-12', amount: 12500 }]));
+  });
+
+  test('keeps the payment off until the last income change is saved', async () => {
+    thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
+    const savedAmounts: number[] = [];
+    const heldSaves: (() => void)[] = [];
+    server.use(
+      rest.put(
+        'http://localhost/v1/third-pillar/tax-headroom/expected-income/:month',
+        async (req, res, ctx) => {
+          savedAmounts.push((req.body as { amount: number }).amount);
+          await new Promise<void>((release) => heldSaves.push(release));
+          return res(ctx.json(DECEMBER_BONUS_HEADROOM));
+        },
+      ),
+    );
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    userEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    openMonths();
+    const december = screen.getByLabelText('Expected income December');
+    userEvent.clear(december);
+    userEvent.type(december, '1250');
+    await waitFor(() => expect(heldSaves).toHaveLength(1));
+    userEvent.type(december, '0');
+    heldSaves[0]();
+    await waitFor(() => expect(heldSaves).toHaveLength(2));
+
+    const pay = screen.getByRole('link', { name: 'Make a payment' });
+    expect(pay).toHaveAttribute('aria-disabled', 'true');
+
+    heldSaves[1]();
+
+    await waitFor(() => expect(pay).toHaveAttribute('aria-disabled', 'false'));
+    expect(savedAmounts).toEqual([1250, 12500]);
+  });
+
   test('saves the income the person expects for the whole year and shows the months it was spread over', async () => {
     thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
     const yearlyIncomes = yearlyIncomeBackend(server, YEARLY_INCOME_HEADROOM);

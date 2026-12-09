@@ -8,8 +8,7 @@ import { ThirdPillarTaxHeadroom } from '../../common/apiModels/taxHeadroom';
 const CORRECTION_DELAY_MS = 400;
 
 type Correction =
-  | { kind: 'month'; month: string; amount: number }
-  | { kind: 'year'; amount: number };
+  { kind: 'month'; month: string; amount: number } | { kind: 'year'; amount: number };
 
 const send = (correction: Correction) =>
   correction.kind === 'month'
@@ -32,8 +31,6 @@ export const useExpectedIncomeCorrection = () => {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => () => window.clearTimeout(delay.current), []);
-
   const save = async () => {
     const corrections = unsaved.current;
     unsaved.current = [];
@@ -44,16 +41,17 @@ export const useExpectedIncomeCorrection = () => {
       .catch(() => null)
       .then(() => saveInOrder(corrections));
     previousSave.current = thisSaveInOrder;
+    const isLastChange = () => thisSave === latestSave.current && unsaved.current.length === 0;
     try {
       const headroom = await thisSaveInOrder;
-      if (thisSave === latestSave.current) {
+      if (isLastChange()) {
         queryClient.setQueryData(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY, headroom);
         setSaving(false);
       }
     } catch (error) {
       captureException(error);
       queryClient.invalidateQueries(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY);
-      if (thisSave === latestSave.current) {
+      if (isLastChange()) {
         setFailed(true);
         setSaving(false);
       }
@@ -61,6 +59,16 @@ export const useExpectedIncomeCorrection = () => {
       savesInFlight.current -= 1;
     }
   };
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(delay.current);
+      if (unsaved.current.length > 0) {
+        save();
+      }
+    },
+    [],
+  );
 
   const schedule = (corrections: Correction[]) => {
     unsaved.current = corrections;
