@@ -9,15 +9,18 @@ import { usePageTitle } from '../../common/usePageTitle';
 import { useSecondPillarPaymentRate } from './hooks';
 import { PaymentRate } from './types';
 import { useMandateDeadlines, useMe } from '../../common/apiHooks';
-import { formatDateFromWithYear, formatDateOn, formatDateYear } from '../../common/dateFormatter';
+import {
+  formatDateFromWithYear,
+  formatDateOn,
+  formatDateOnWithYear,
+  formatDateYear,
+} from '../../common/dateFormatter';
 import {
   restartsBefore,
   StoppedContributions,
   useStoppedContributions,
 } from '../secondPillarRejoin/StoppedContributions';
 import { MandateDeadlines } from '../../common/apiModels';
-import { useRateOnDay } from './rateOnDay';
-import { ContributionTimeline, NewRateStep, RestartStep } from './ContributionTimeline';
 import { TranslationKey } from '../../translations';
 import { PaymentRateNudge } from '../../common/apiModels/nudge';
 import { postPaymentRateRedirectDismissal } from '../../common/api';
@@ -69,7 +72,6 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
 
   const { data: mandateDeadlines } = useMandateDeadlines();
   const contributions = useStoppedContributions();
-  const rateOnRestart = useRateOnDay(contributions.restartDate);
 
   const dismissNudge = () => {
     postPaymentRateRedirectDismissal().catch(() => {});
@@ -83,7 +85,7 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
     changePaymentRate(rate);
   };
 
-  if (!user || contributions.loading || (contributions.stopped && rateOnRestart.loading)) {
+  if (!user || contributions.loading) {
     return <Loader className="align-middle my-4" />;
   }
 
@@ -95,7 +97,6 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
           state: {
             fulfillmentDate: mandateDeadlines?.paymentRateFulfillmentDate,
             paymentRate,
-            previousPaymentRate: rateOnRestart.rate,
             isDecreased:
               paymentRate === 2 ||
               (paymentRate !== null &&
@@ -167,7 +168,6 @@ export const SecondPillarPaymentRate: React.FunctionComponent = () => {
           <div className="mb-5">
             <ChangeIntro
               contributions={contributions}
-              rateOnRestart={rateOnRestart.rate}
               isDecreasingScenario={isDecreasingScenario}
               mandateDeadlines={mandateDeadlines}
             />
@@ -299,11 +299,9 @@ const NoContributionToChange = () => (
 
 const StoppedIntro = ({
   restartDate,
-  rateOnRestart,
   paymentRateFulfillmentDate,
 }: {
   restartDate: string | null;
-  rateOnRestart: number | null;
   paymentRateFulfillmentDate: string;
 }) => {
   if (restartDate && !restartsBefore(restartDate, paymentRateFulfillmentDate)) {
@@ -318,15 +316,15 @@ const StoppedIntro = ({
   }
   if (restartDate) {
     return (
-      <>
-        <p className="mb-4">
-          <FormattedMessage id="secondPillarPaymentRate.applicationDeadline.restartBeforeNewRate" />
-        </p>
-        <ContributionTimeline className="mb-0">
-          <RestartStep date={restartDate} rate={rateOnRestart} />
-          <NewRateStep date={paymentRateFulfillmentDate} rate={null} />
-        </ContributionTimeline>
-      </>
+      <p className="m-0">
+        <FormattedMessage
+          id="secondPillarPaymentRate.applicationDeadline.restartBeforeNewRate"
+          values={{
+            restartDate: formatDateOnWithYear(restartDate),
+            paymentRateFulfillmentDate: formatDateFromWithYear(paymentRateFulfillmentDate),
+          }}
+        />
+      </p>
     );
   }
   return (
@@ -338,12 +336,10 @@ const StoppedIntro = ({
 
 const ChangeIntro = ({
   contributions,
-  rateOnRestart,
   isDecreasingScenario,
   mandateDeadlines,
 }: {
   contributions: StoppedContributions;
-  rateOnRestart: number | null;
   isDecreasingScenario: boolean;
   mandateDeadlines: MandateDeadlines | undefined;
 }) => {
@@ -354,7 +350,6 @@ const ChangeIntro = ({
     return (
       <StoppedIntro
         restartDate={contributions.restartDate}
-        rateOnRestart={rateOnRestart}
         paymentRateFulfillmentDate={mandateDeadlines.paymentRateFulfillmentDate}
       />
     );

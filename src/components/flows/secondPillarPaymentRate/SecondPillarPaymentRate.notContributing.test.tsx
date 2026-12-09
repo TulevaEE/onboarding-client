@@ -1,7 +1,7 @@
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Route } from 'react-router-dom';
 import { createMemoryHistory } from 'history';
 import { createDefaultStore, login, renderWrapped } from '../../../test/utils';
@@ -49,22 +49,6 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     details: { cancellationDeadline: '2026-11-30T21:59:59.999999999Z', fulfillmentDate },
   });
 
-  const paymentRateChange = (
-    paymentRate: PaymentRate,
-    fulfillmentDate: string,
-    status: Application['status'],
-  ): Application => ({
-    id: 9004,
-    status,
-    creationTime: '2026-10-20T10:00:00Z',
-    type: 'PAYMENT_RATE',
-    details: {
-      paymentRate,
-      cancellationDeadline: '2026-11-30T21:59:59.999999999Z',
-      fulfillmentDate,
-    },
-  });
-
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
@@ -79,13 +63,8 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     rejoinPermissionBackend(server, { permitted: false });
   });
 
-  const contributionTimeline = async () =>
-    within(await screen.findByRole('list', { name: 'Contribution timeline' }))
-      .getAllByRole('listitem')
-      .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
-
   const waitingIntro =
-    /^You are not paying II\spillar contributions at the moment\. Your choice will apply once they start again\.$/;
+    /^You are not paying II\spillar contributions at the moment\. Your choice will apply once they start again\. You can change your choice every year until the end of November\.$/;
 
   test('says the choice applies once contributions start again instead of promising a bigger tax benefit', async () => {
     openPaymentRatePage(2);
@@ -111,63 +90,17 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     expect(screen.queryByText(/is currently 6%/)).not.toBeInTheDocument();
   });
 
-  test('lays out contributions restarting at the current rate and the choice applying later, when the pending rejoin restarts them first', async () => {
+  test('names the restart and the day the choice applies in one sentence, without a timeline beside the choices, when the pending rejoin restarts them first', async () => {
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2027-05-01')]);
     openPaymentRatePage(2);
 
     expect(
-      await screen.findByText(/^You are not paying II\spillar contributions at the moment\.$/),
+      await screen.findByText(
+        /^You are not paying II\spillar contributions at the moment\. They start again on May\s1,\s2027, and your choice applies from January\s1,\s2028\. You can change your choice every year until the end of November\.$/,
+      ),
     ).toBeInTheDocument();
-    expect(await contributionTimeline()).toEqual([
-      'Contributions start again at 2% of gross salary May 1, 2027',
-      'Your chosen contribution applies January 1, 2028',
-    ]);
-  });
-
-  test('restarts contributions at the rate on record when a pending change would only take effect together with the new choice', async () => {
-    rejoinPermissionBackend(server, { permitted: true });
-    applicationsBackend(server, [
-      pendingRejoinRestartingOn('2027-05-01'),
-      paymentRateChange(4, '2028-01-01', 'PENDING'),
-    ]);
-    openPaymentRatePage(2, 4);
-
-    expect(
-      await screen.findByText(/^You are not paying II\spillar contributions at the moment\.$/),
-    ).toBeInTheDocument();
-    expect(await contributionTimeline()).toEqual([
-      'Contributions start again at 2% of gross salary May 1, 2027',
-      'Your chosen contribution applies January 1, 2028',
-    ]);
-  });
-
-  test('restarts contributions at a pending rate that takes effect before them', async () => {
-    rejoinPermissionBackend(server, { permitted: true });
-    applicationsBackend(server, [
-      pendingRejoinRestartingOn('2027-05-01'),
-      paymentRateChange(4, '2027-01-01', 'COMPLETE'),
-    ]);
-    openPaymentRatePage(2, 4);
-
-    expect(
-      await screen.findByText(/^You are not paying II\spillar contributions at the moment\.$/),
-    ).toBeInTheDocument();
-    expect(await contributionTimeline()).toEqual([
-      'Contributions start again at 4% of gross salary May 1, 2027',
-      'Your chosen contribution applies January 1, 2028',
-    ]);
-  });
-
-  test('lays out the restart without a rate when the rate paid on that day cannot be told', async () => {
-    rejoinPermissionBackend(server, { permitted: true });
-    applicationsBackend(server, [pendingRejoinRestartingOn('2027-05-01')]);
-    openPaymentRatePage(2, 4);
-
-    expect(await contributionTimeline()).toEqual([
-      'Contributions start again May 1, 2027',
-      'Your chosen contribution applies January 1, 2028',
-    ]);
+    expect(screen.queryByRole('list', { name: 'Contribution timeline' })).not.toBeInTheDocument();
   });
 
   test('stops asking for their applications when they cannot be loaded, instead of asking again on every render', async () => {
@@ -188,25 +121,27 @@ describe('When a saver who pays no II pillar contributions opens the payment rat
     expect(screen.getByText(waitingIntro)).toBeInTheDocument();
   });
 
-  test('says the choice applies from the first contribution, when the pending rejoin restarts them after the new rate is on file', async () => {
+  test('says contributions restart at the chosen rate, when the pending rejoin restarts them after the new rate is on file', async () => {
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2028-05-01')]);
     openPaymentRatePage(2);
 
     expect(
       await screen.findByText(
-        /^From May 1, 2028, you will pay II\spillar contributions again, and your choice applies straight away\.$/,
+        /^From May 1, 2028, you will pay II\spillar contributions again at the rate you choose\. You can change your choice every year until the end of November\.$/,
       ),
     ).toBeInTheDocument();
   });
 
-  test('says the choice applies straight away when the restart and the new rate fall on the same day', async () => {
+  test('says contributions restart at the chosen rate when the restart and the new rate fall on the same day', async () => {
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2028-01-01')]);
     openPaymentRatePage(2);
 
     expect(
-      await screen.findByText(/^From January 1, 2028, you will pay II\spillar contributions again/),
+      await screen.findByText(
+        /^From January 1, 2028, you will pay II\spillar contributions again at the rate you choose\. You can change your choice every year until the end of November\.$/,
+      ),
     ).toBeInTheDocument();
   });
 

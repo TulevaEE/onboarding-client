@@ -13,7 +13,7 @@ import {
   useTestBackendsExcept,
 } from '../../../../test/backend';
 import LoggedInApp from '../../../LoggedInApp';
-import { selectFutureContributionsFund } from '../../../exchange/actions';
+import { selectExchangeSources, selectFutureContributionsFund } from '../../../exchange/actions';
 import { SecondPillarContributions } from '../../../common/apiModels';
 
 describe('2nd pillar success screen after choosing a fund for contributions', () => {
@@ -24,6 +24,11 @@ describe('2nd pillar success screen after choosing a fund for contributions', ()
     const store = createDefaultStore(history as any);
     login(store);
     store.dispatch(selectFutureContributionsFund('EE3600109435'));
+    store.dispatch(
+      selectExchangeSources([
+        { sourceFundIsin: 'EE3600019758', targetFundIsin: 'EE3600109435', percentage: 1 },
+      ]),
+    );
     renderWrapped(<Route path="" component={LoggedInApp} />, history as any, store);
     history.push('/2nd-pillar-flow/success');
   }
@@ -61,6 +66,14 @@ describe('2nd pillar success screen after choosing a fund for contributions', ()
       await main().findByText(/^Your future contributions will be directed to your selected/),
     ).toBeInTheDocument();
     expect(main().queryByText(/not paying II\spillar contributions/)).not.toBeInTheDocument();
+  });
+
+  test('names the day the fund units move in words, like the other dates on the screen', async () => {
+    renderSuccessScreen();
+
+    expect(
+      await main().findByText(/^the first working day following [A-Z][a-z]+\s1,\s\d{4}\.$/),
+    ).toBeInTheDocument();
   });
 
   test('tells a saver waiting out the five years that contributions go to the chosen fund once they start again, and the day they may rejoin', async () => {

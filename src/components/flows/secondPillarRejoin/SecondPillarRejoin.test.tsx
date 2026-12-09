@@ -581,25 +581,12 @@ describe('When an eligible person rejoins the II pillar', () => {
     expect(document.title).toMatch(/^Rejoining the II\spillar – Tuleva$/);
   });
 
-  test('lays out contributions restarting at the current rate and the new one from January, when contributions restart before it', async () => {
+  test('keeps the contribution choice free of dates, leaving the restart and the new contribution to the success page', async () => {
     mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
     await renderAt('/2nd-pillar-rejoin');
 
-    expect(timelineIn(paymentRateRow(), 'Contribution timeline')).toEqual([
-      'Contributions start again at 2% of gross salary September 1, 2027',
-      'New contribution: 6% of gross salary January 1, 2028',
-    ]);
-  });
-
-  test('moves the new contribution on the timeline as the choice changes', async () => {
-    mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
-    await renderAt('/2nd-pillar-rejoin');
-
-    userEvent.click(screen.getByRole('radio', { name: /^4% of gross salary/i }));
-
-    expect(timelineIn(paymentRateRow(), 'Contribution timeline')[1]).toBe(
-      'New contribution: 4% of gross salary January 1, 2028',
-    );
+    expect(paymentRateRow()).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Contribution timeline' })).not.toBeInTheDocument();
   });
 
   test('shows the form without waiting for the date of a pending rate change', async () => {
@@ -617,7 +604,7 @@ describe('When an eligible person rejoins the II pillar', () => {
     expect(paymentRateRow()).toBeInTheDocument();
   });
 
-  test('names the rate on record until January when a pending change would only take effect together with the new choice', async () => {
+  test('names the rate on record until January on the success page when a pending change would only take effect together with the new choice', async () => {
     userBackend(server, { secondPillarPaymentRates: { current: 2, pending: 4 } });
     applicationsBackend(server, [
       {
@@ -635,62 +622,54 @@ describe('When an eligible person rejoins the II pillar', () => {
     mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
     await renderAt('/2nd-pillar-rejoin');
 
-    expect(timelineIn(paymentRateRow(), 'Contribution timeline')[0]).toBe(
-      'Contributions start again at 2% of gross salary September 1, 2027',
-    );
+    signApplications();
+
+    expect(await successHeading()).toBeInTheDocument();
+    expect(summaryRows()[1]).toBe('Your contribution free of income tax 2% of gross salary');
   });
 
-  test('lays out in Estonian the current contribution until January and the new one from then', async () => {
-    moment.locale('et');
+  test('puts the contribution chosen in the summary from January', async () => {
     mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
-    render('/2nd-pillar-rejoin', new QueryClient(), 'et');
+    await renderAt('/2nd-pillar-rejoin');
 
-    expect(
-      timelineIn(
-        await screen.findByRole('group', { name: 'Sinu sissemakse' }),
-        'Sissemaksete ajajoon',
-      ),
-    ).toEqual([
-      'Sissemaksed algavad uuesti, 2% brutopalgast 1. september 2027',
-      'Uus sissemakse: 6% brutopalgast 1. jaanuar 2028',
-    ]);
+    userEvent.click(screen.getByRole('radio', { name: /^4% of gross salary/i }));
+    signApplications();
+
+    expect(await successHeading()).toBeInTheDocument();
+    expect(summaryRows()[2]).toBe('From January 1, 2028 4% of gross salary');
   });
 
-  test('names no waiting time when the contribution chosen is the one on file', async () => {
+  test('names no second date on the success page when the contribution chosen is the one on file', async () => {
     mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
     await renderAt('/2nd-pillar-rejoin');
 
     userEvent.click(screen.getByRole('radio', { name: /^2% of gross salary/i }));
+    signApplications();
 
-    expect(
-      within(paymentRateRow()).queryByRole('list', { name: 'Contribution timeline' }),
-    ).not.toBeInTheDocument();
+    expect(await successHeading()).toBeInTheDocument();
+    expect(summaryRows()).toEqual([
+      'Contributions start September 1, 2027',
+      'Your contribution free of income tax 2% of gross salary',
+      'The state adds from social tax 4% of gross salary',
+      'Fund Tuleva World Stocks Pension Fund',
+    ]);
   });
 
-  test('names no waiting time when contributions restart once the new contribution already applies', async () => {
-    mandateDeadlinesBackend(server, {
-      ...NOVEMBER_WINDOW,
-      paymentRateFulfillmentDate: '2027-01-01',
-    });
-    await renderAt('/2nd-pillar-rejoin');
-
-    expect(
-      within(paymentRateRow()).queryByRole('list', { name: 'Contribution timeline' }),
-    ).not.toBeInTheDocument();
-  });
-
-  test('lays out the last day to cancel, the restart at the current contribution and the new one from January', async () => {
+  test('summarizes the restart at the current contribution and the new one from January, with no timeline beside the rows', async () => {
     mandateDeadlinesBackend(server, MARCH_WINDOW_WITH_RATE_FROM_NEXT_JANUARY);
     await renderAt('/2nd-pillar-rejoin');
 
     signApplications();
 
     expect(await successHeading()).toBeInTheDocument();
-    expect(rejoiningTimeline()).toEqual([
-      'Last day to cancel the application March 31, 2027',
-      'Contributions start again at 2% of gross salary September 1, 2027',
-      'New contribution: 6% of gross salary January 1, 2028',
+    expect(summaryRows()).toEqual([
+      'Contributions start September 1, 2027',
+      'Your contribution free of income tax 2% of gross salary',
+      'From January 1, 2028 6% of gross salary',
+      'The state adds from social tax 4% of gross salary',
+      'Fund Tuleva World Stocks Pension Fund',
     ]);
+    expect(screen.queryByRole('list', { name: 'Rejoining timeline' })).not.toBeInTheDocument();
   });
 
   test('signing the defaults summarizes what happens from May', async () => {
@@ -710,9 +689,7 @@ describe('When an eligible person rejoins the II pillar', () => {
     signApplications();
 
     expect(await successHeading()).toBeInTheDocument();
-    expect(rejoiningTimeline()[1]).toBe(
-      'Contributions start again at 6% of gross salary September 1, 2027',
-    );
+    expect(summaryItems()[0]).toHaveTextContent('Contributions start September 1, 2027');
   });
 
   test('says until which day in Estonia the application can be cancelled', async () => {
@@ -721,10 +698,9 @@ describe('When an eligible person rejoins the II pillar', () => {
     signApplications();
 
     expect(await successHeading()).toBeInTheDocument();
-    expect(rejoiningTimeline()[0]).toBe('Last day to cancel the application November 30, 2026');
     expect(
       screen.getByText(
-        'If you change your mind, you can cancel the application on your account page.',
+        'If you change your mind, you can cancel the application on your account page until November 30, 2026.',
       ),
     ).toBeInTheDocument();
   });
@@ -736,7 +712,9 @@ describe('When an eligible person rejoins the II pillar', () => {
     signApplications();
 
     expect(await successHeading()).toBeInTheDocument();
-    expect(rejoiningTimeline()[0]).toBe('Last day to cancel the application December 1, 2026');
+    expect(
+      screen.getByText(/cancel the application on your account page until December 1, 2026\.$/),
+    ).toBeInTheDocument();
   });
 
   test('names the last day to cancel in Estonian', async () => {
@@ -749,11 +727,10 @@ describe('When an eligible person rejoins the II pillar', () => {
     expect(
       await screen.findByRole('heading', { name: 'Avaldused on esitatud' }),
     ).toBeInTheDocument();
-    expect(timelineIn(document.body, 'Taasliitumise ajajoon')[0]).toBe(
-      'Viimane päev avalduse tühistamiseks 30. november 2026',
-    );
     expect(
-      screen.getByText('Kui mõtled ümber, saad avalduse oma konto lehel tühistada.'),
+      screen.getByText(
+        'Kui mõtled ümber, saad avalduse oma konto lehel tühistada. Viimane päev selleks on 30. november 2026.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -764,7 +741,9 @@ describe('When an eligible person rejoins the II pillar', () => {
     signApplications();
 
     expect(await successHeading()).toBeInTheDocument();
-    expect(rejoiningTimeline()[0]).toBe('Last day to cancel the application March 31, 2027');
+    expect(
+      screen.getByText(/cancel the application on your account page until March 31, 2027\.$/),
+    ).toBeInTheDocument();
   });
 
   test('staying at 2% says the contribution stays at 2%', async () => {
@@ -1454,21 +1433,15 @@ describe('When an eligible person rejoins the II pillar', () => {
     screen.findByRole('heading', { name: /^You have already applied to rejoin the II\spillar$/ });
   const summaryItems = () =>
     within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem');
-  const timelineIn = (container: HTMLElement, name: string) =>
-    within(within(container).getByRole('list', { name }))
-      .getAllByRole('listitem')
-      .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
-  const rejoiningTimeline = () => timelineIn(document.body, 'Rejoining timeline');
-  const expectSummary = (contribution: string, fund: string) => {
-    expect(rejoiningTimeline()).toEqual([
-      'Last day to cancel the application November 30, 2026',
-      `Contributions start again at ${contribution} of gross salary May 1, 2027`,
+  const summaryRows = () =>
+    summaryItems().map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
+  const expectSummary = (contribution: string, fund: string) =>
+    expect(summaryRows()).toEqual([
+      'Contributions start May 1, 2027',
+      `Your contribution free of income tax ${contribution} of gross salary`,
+      'The state adds from social tax 4% of gross salary',
+      `Fund ${fund}`,
     ]);
-    const items = summaryItems();
-    expect(items).toHaveLength(2);
-    expect(items[0]).toHaveTextContent('The state adds 4% of gross salary');
-    expect(items[1]).toHaveTextContent(`Fund ${fund}`);
-  };
   const REJOIN = { details: { mandateType: 'REJOIN' } };
   const paymentRateChangeTo = (paymentRate: string) => ({
     details: { mandateType: 'PAYMENT_RATE_CHANGE', paymentRate },

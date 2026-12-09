@@ -16,6 +16,7 @@ import {
 } from '../../../test/backend';
 import LoggedInApp from '../../LoggedInApp';
 import { Application } from '../../common/apiModels';
+import { PaymentRate } from './types';
 
 describe('Second pillar payment rate success screen', () => {
   const server = setupServer();
@@ -45,21 +46,44 @@ describe('Second pillar payment rate success screen', () => {
   const showSuccessAfterChoosing6Percent = () => {
     nudgeBackend(server);
     initializeComponent();
-    history.push('/2nd-pillar-payment-rate-success', {
-      paymentRate: 6,
-      previousPaymentRate: 2,
-      isDecreased: false,
-    });
+    history.push('/2nd-pillar-payment-rate-success', { paymentRate: 6, isDecreased: false });
   };
 
-  const stoppedContributions = () =>
+  const stoppedContributions = (
+    secondPillarPaymentRates: { current: PaymentRate; pending: PaymentRate | null } = {
+      current: 2,
+      pending: null,
+    },
+  ) =>
     userBackend(server, {
+      secondPillarPaymentRates,
       secondPillarContributions: {
         contributing: false,
         restartDate: null,
         rejoinPossibleFrom: '2099-04-01',
       },
     });
+
+  const summaryRows = async () =>
+    within(await main().findByRole('list', { name: 'Summary' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
+
+  const paymentRateChange = (
+    paymentRate: PaymentRate,
+    fulfillmentDate: string,
+    status: Application['status'],
+  ): Application => ({
+    id: 9004,
+    status,
+    creationTime: '2024-03-10T10:00:00Z',
+    type: 'PAYMENT_RATE',
+    details: {
+      paymentRate,
+      cancellationDeadline: '2024-11-30T21:59:59.999999999Z',
+      fulfillmentDate,
+    },
+  });
 
   const pendingRejoinRestartingOn = (fulfillmentDate: string): Application => ({
     id: 9003,
@@ -100,16 +124,10 @@ describe('Second pillar payment rate success screen', () => {
   });
 
   test('names one rate from the restart when the rate chosen is the one paid from then anyway', async () => {
-    stoppedContributions();
+    stoppedContributions({ current: 6, pending: null });
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
-    nudgeBackend(server);
-    initializeComponent();
-    history.push('/2nd-pillar-payment-rate-success', {
-      paymentRate: 6,
-      previousPaymentRate: 6,
-      isDecreased: false,
-    });
+    showSuccessAfterChoosing6Percent();
 
     expect(
       await main().findByText(
@@ -130,11 +148,7 @@ describe('Second pillar payment rate success screen', () => {
     );
     nudgeBackend(server);
     initializeComponent(new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-    history.push('/2nd-pillar-payment-rate-success', {
-      paymentRate: 6,
-      previousPaymentRate: 2,
-      isDecreased: false,
-    });
+    history.push('/2nd-pillar-payment-rate-success', { paymentRate: 6, isDecreased: false });
 
     expect(
       await main().findByText(
@@ -145,19 +159,61 @@ describe('Second pillar payment rate success screen', () => {
     ).toBeInTheDocument();
   });
 
-  test('lays out the current rate from the restart and the new one later, when the pending rejoin restarts contributions first', async () => {
+  test('lists the current rate from the restart and the new one from January, when the pending rejoin restarts contributions first', async () => {
     stoppedContributions();
     rejoinPermissionBackend(server, { permitted: true });
     applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
     showSuccessAfterChoosing6Percent();
 
-    expect(
-      within(await main().findByRole('list', { name: 'Contribution timeline' }))
-        .getAllByRole('listitem')
-        .map((item) => item.textContent?.replace(/\s+/g, ' ').trim()),
-    ).toEqual([
-      'Contributions start again at 2% of gross salary September 1, 2024',
-      'New contribution: 6% of gross salary January 1, 2025',
+    expect(await summaryRows()).toEqual([
+      'Contributions start September 1, 2024',
+      'Your contribution free of income tax 2% of gross salary',
+      'From January 1, 2025 6% of gross salary',
+    ]);
+    expect(main().queryByRole('list', { name: 'Contribution timeline' })).not.toBeInTheDocument();
+  });
+
+  test('restarts contributions at the rate on record when a pending change would only take effect together with the new choice', async () => {
+    stoppedContributions({ current: 2, pending: 4 });
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [
+      pendingRejoinRestartingOn('2024-09-01'),
+      paymentRateChange(4, '2025-01-01', 'PENDING'),
+    ]);
+    showSuccessAfterChoosing6Percent();
+
+    expect(await summaryRows()).toEqual([
+      'Contributions start September 1, 2024',
+      'Your contribution free of income tax 2% of gross salary',
+      'From January 1, 2025 6% of gross salary',
+    ]);
+  });
+
+  test('restarts contributions at a pending rate that takes effect before them', async () => {
+    stoppedContributions({ current: 2, pending: 4 });
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [
+      pendingRejoinRestartingOn('2024-09-01'),
+      paymentRateChange(4, '2024-01-01', 'COMPLETE'),
+    ]);
+    showSuccessAfterChoosing6Percent();
+
+    expect(await summaryRows()).toEqual([
+      'Contributions start September 1, 2024',
+      'Your contribution free of income tax 4% of gross salary',
+      'From January 1, 2025 6% of gross salary',
+    ]);
+  });
+
+  test('lists the restart without a rate when the rate paid on that day cannot be told', async () => {
+    stoppedContributions({ current: 2, pending: 4 });
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [pendingRejoinRestartingOn('2024-09-01')]);
+    showSuccessAfterChoosing6Percent();
+
+    expect(await summaryRows()).toEqual([
+      'Contributions start September 1, 2024',
+      'From January 1, 2025 6% of gross salary',
     ]);
   });
 

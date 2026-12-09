@@ -7,12 +7,6 @@ import { Fund } from '../../common/apiModels';
 import { PaymentRate } from '../secondPillarPaymentRate/types';
 import { TranslationKey } from '../../translations';
 import {
-  ContributionTimeline,
-  NewRateStep,
-  RestartStep,
-} from '../secondPillarPaymentRate/ContributionTimeline';
-import { CurrentRateUntilNewOne } from './SecondPillarRejoinSuccess';
-import {
   compareFirstPillarWithSecond,
   FirstPillarComparison,
   PENSION_UNIT_VALUE,
@@ -67,12 +61,10 @@ const TaxWinNote = ({
 export const PaymentRateChoice = ({
   paymentRate,
   taxWinExplanation,
-  currentRateUntilNewOne,
   onChange,
 }: {
   paymentRate: PaymentRate;
   taxWinExplanation: TaxWinExplanation;
-  currentRateUntilNewOne: CurrentRateUntilNewOne | null;
   onChange: (paymentRate: PaymentRate) => void;
 }) => (
   <ChoiceSection
@@ -102,15 +94,6 @@ export const PaymentRateChoice = ({
         <TaxWinNote rate={rate} explanation={taxWinExplanation} />
       </Radio>
     ))}
-    {currentRateUntilNewOne && (
-      <ContributionTimeline className="mb-0">
-        <RestartStep
-          date={currentRateUntilNewOne.restartDate}
-          rate={currentRateUntilNewOne.currentRate}
-        />
-        <NewRateStep date={currentRateUntilNewOne.newRateFrom} rate={paymentRate} />
-      </ContributionTimeline>
-    )}
     <PaymentRateNotes paymentRate={paymentRate} />
   </ChoiceSection>
 );

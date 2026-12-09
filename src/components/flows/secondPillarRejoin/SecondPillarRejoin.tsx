@@ -218,7 +218,6 @@ const RejoinApplication = ({
     rateOnRestart !== paymentRate &&
     restartsBefore(contributionStartDate, paymentRateFulfillmentDate)
       ? {
-          restartDate: contributionStartDate,
           currentRate: rateOnRestart,
           newRateFrom: paymentRateFulfillmentDate,
         }
@@ -419,7 +418,6 @@ const RejoinApplication = ({
             <PaymentRateChoice
               paymentRate={paymentRate}
               taxWinExplanation={taxWinExplanation}
-              currentRateUntilNewOne={currentRateUntilNewOne}
               onChange={setPaymentRate}
             />
             <FundChoice

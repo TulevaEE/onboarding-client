@@ -7,7 +7,7 @@ import { SuccessNotice2 } from '../../common/SuccessNotice2/SuccessNotice2';
 import { State } from '../../../../types';
 import { BackToInternetBankButton } from '../../partner/BackToPartner/BackToInternetBankButton';
 import { Nudge } from '../../../common/nudge/Nudge';
-import { formatDateFromWithYear } from '../../../common/dateFormatter';
+import { formatDateFromWithYear, formatDateToWithYear } from '../../../common/dateFormatter';
 import {
   RejoinDateAhead,
   useStoppedContributions,
@@ -66,7 +66,7 @@ export const Success: React.FC<Props> = ({
             id="success.shares.switched"
             values={{
               b: (chunks: string) => <b>{chunks}</b>,
-              transferDate: secondPillarTransferDate().format('DD.MM.YYYY'),
+              transferDate: formatDateToWithYear(secondPillarTransferDate().format('YYYY-MM-DD')),
             }}
           />
         )}

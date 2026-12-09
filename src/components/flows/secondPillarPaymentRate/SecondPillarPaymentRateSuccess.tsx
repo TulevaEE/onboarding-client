@@ -1,12 +1,12 @@
 import React from 'react';
-import { FormattedMessage } from 'react-intl';
+import { FormattedMessage, useIntl } from 'react-intl';
 import { useLocation } from 'react-router-dom';
 import { Location } from 'history';
 import config from 'react-global-configuration';
 import { SuccessNotice } from '../common/SuccessNotice/SuccessNotice';
 import { useMandateDeadlines } from '../../common/apiHooks';
 import { useRateOnDay } from './rateOnDay';
-import { ContributionTimeline, NewRateStep, RestartStep } from './ContributionTimeline';
+import { ContributionRows } from './ContributionRows';
 import { formatDateFromWithYear, formatDateYear } from '../../common/dateFormatter';
 import { Shimmer } from '../../common/shimmer/Shimmer';
 import { TranslationKey } from '../../translations';
@@ -22,10 +22,9 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
   const location: Location<{
     fulfillmentDate: string;
     paymentRate: number;
-    previousPaymentRate?: number | null;
     isDecreased: boolean;
   }> = useLocation();
-  const { paymentRate, previousPaymentRate, isDecreased } = location.state || {};
+  const { paymentRate, isDecreased } = location.state || {};
   const { data: mandateDeadlines } = useMandateDeadlines();
   const contributions = useStoppedContributions();
   const rateOnRestart = useRateOnDay(contributions.restartDate);
@@ -51,7 +50,7 @@ export const SecondPillarPaymentRateSuccess: React.FC = () => {
               <StoppedDescription
                 contributions={contributions}
                 paymentRate={paymentRate}
-                previousPaymentRate={previousPaymentRate ?? rateOnRestart.rate}
+                rateOnRestart={rateOnRestart.rate}
                 paymentRateFulfillmentDate={mandateDeadlines?.paymentRateFulfillmentDate}
               />
             ) : (
@@ -93,14 +92,15 @@ const bold = (chunks: string) => <b>{chunks}</b>;
 const StoppedDescription = ({
   contributions,
   paymentRate,
-  previousPaymentRate,
+  rateOnRestart,
   paymentRateFulfillmentDate,
 }: {
   contributions: StoppedContributions;
   paymentRate: number | undefined;
-  previousPaymentRate: number | null;
+  rateOnRestart: number | null;
   paymentRateFulfillmentDate: string | undefined;
 }) => {
+  const { formatMessage } = useIntl();
   const { restartDate } = contributions;
   if (!restartDate || !paymentRateFulfillmentDate) {
     return (
@@ -113,10 +113,7 @@ const StoppedDescription = ({
       </p>
     );
   }
-  if (
-    !restartsBefore(restartDate, paymentRateFulfillmentDate) ||
-    previousPaymentRate === paymentRate
-  ) {
+  if (!restartsBefore(restartDate, paymentRateFulfillmentDate) || rateOnRestart === paymentRate) {
     return (
       <p className="mb-0">
         <FormattedMessage
@@ -131,12 +128,17 @@ const StoppedDescription = ({
     );
   }
   return (
-    <div className="text-start mx-auto" style={{ maxWidth: '26rem' }}>
-      <ContributionTimeline className="mb-0">
-        <RestartStep date={restartDate} rate={previousPaymentRate} />
-        <NewRateStep date={paymentRateFulfillmentDate} rate={paymentRate ?? null} />
-      </ContributionTimeline>
-    </div>
+    <ul
+      className="list-unstyled text-start mx-auto mb-0"
+      style={{ maxWidth: '26rem' }}
+      aria-label={formatMessage({ id: 'secondPillarRejoin.success.summary' })}
+    >
+      <ContributionRows
+        restartDate={restartDate}
+        rateOnRestart={rateOnRestart}
+        newRate={{ from: paymentRateFulfillmentDate, rate: paymentRate }}
+      />
+    </ul>
   );
 };
 
