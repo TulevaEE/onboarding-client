@@ -54,28 +54,34 @@ const RequestedTaxData = () => (
   </div>
 );
 
-export const TaxDataConsent = () => {
-  usePageTitle('pageTitle.thirdPillarTaxHeadroom');
+type ConsentPageProps = {
+  initialFailure: TranslationKey | null;
+  onConsentLapsed: () => void;
+};
+
+const ConsentPage = ({ initialFailure, onConsentLapsed }: ConsentPageProps) => {
   const history = useHistory();
   const { data: headroom, isLoading, refetch } = useThirdPillarTaxHeadroom();
   const { startSigning, cancelSigning, signed, loading, challengeCode, error } =
     useSigning<TaxDataConsentEntity>('TAX_DATA_CONSENT');
   const [preparingConsent, setPreparingConsent] = useState(false);
   const [approvedEarlier, setApprovedEarlier] = useState(false);
-  const [failure, setFailure] = useState<TranslationKey | null>(null);
+  const [failure, setFailure] = useState<TranslationKey | null>(initialFailure);
   const approved = signed || approvedEarlier;
 
   const fetchTaxData = async () => {
     setFailure(null);
-    const { data } = await refetch();
-    if (!data) {
+    const { data, isError } = await refetch({ cancelRefetch: false });
+    if (isError) {
       setFailure('thirdPillarTaxHeadroom.consent.fetchFailed');
+    } else if (!data) {
+      onConsentLapsed();
     }
   };
 
-  const failWithUnavailableConsentService = (e: unknown) => {
+  const failWithUnavailableConsent = (e: unknown) => {
     captureException(e);
-    setFailure('thirdPillarTaxHeadroom.consent.consentServiceUnavailable');
+    setFailure('thirdPillarTaxHeadroom.consent.unavailable');
   };
 
   useEffect(() => {
@@ -114,21 +120,23 @@ export const TaxDataConsent = () => {
         await startSigning(unsignedConsent);
       }
     } catch (e) {
-      failWithUnavailableConsentService(e);
+      failWithUnavailableConsent(e);
     } finally {
       setPreparingConsent(false);
     }
   };
 
   const viewConsent = async () => {
-    setFailure(null);
+    if (!approved) {
+      setFailure(null);
+    }
     try {
       const unsignedConsent = await consentToSign();
       if (unsignedConsent) {
         showPdf(await downloadTaxDataConsentDocument(unsignedConsent.id), CONSENT_FILE_NAME);
       }
     } catch (e) {
-      failWithUnavailableConsentService(e);
+      failWithUnavailableConsent(e);
     }
   };
 
@@ -188,5 +196,17 @@ export const TaxDataConsent = () => {
         </button>
       </div>
     </div>
+  );
+};
+
+export const TaxDataConsent = () => {
+  usePageTitle('pageTitle.thirdPillarTaxHeadroom');
+  const [lapsedConsents, setLapsedConsents] = useState(0);
+  return (
+    <ConsentPage
+      key={lapsedConsents}
+      initialFailure={lapsedConsents > 0 ? 'thirdPillarTaxHeadroom.consent.lapsed' : null}
+      onConsentLapsed={() => setLapsedConsents((count) => count + 1)}
+    />
   );
 };
