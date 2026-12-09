@@ -51,6 +51,10 @@ export function formatDateOnWithYear(date: string): string {
   return inflectedDateWithYear(date, 'l');
 }
 
+export function formatDateToWithYear(date: string): string {
+  return inflectedDateWithYear(date, 'le');
+}
+
 export function formatDateFromWithYear(date: string): string {
   return inflectedDateWithYear(date, 'st');
 }

@@ -1,18 +1,23 @@
-import { ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Redirect, useLocation } from 'react-router-dom';
 import { ACCOUNT_PATH } from '../../paths';
-import { dayInTallinn, formatDateYear } from '../../common/dateFormatter';
+import { ContributionRows } from '../secondPillarPaymentRate/ContributionRows';
+import { SummaryItem } from '../common/SummaryItem';
 import { usePageTitle } from '../../common/usePageTitle';
 import { SuccessNotice } from '../common/SuccessNotice/SuccessNotice';
 import { PaymentRate } from '../secondPillarPaymentRate/types';
 
 const STATE_CONTRIBUTION_PERCENT = 4;
 
+export type CurrentRateUntilNewOne = {
+  currentRate: number;
+  newRateFrom: string;
+};
+
 export type RejoinSummary = {
   contributionStartDate: string;
-  cancellationDeadline: string;
   paymentRate: PaymentRate;
+  currentRateUntilNewOne: CurrentRateUntilNewOne | null;
   fundName: string | null;
 };
 
@@ -31,16 +36,10 @@ export const SecondPillarRejoinSuccess = () => {
   );
 };
 
-const SummaryItem = ({ label, children }: { label: ReactNode; children: ReactNode }) => (
-  <li className="d-flex justify-content-between gap-3 py-2 border-top">
-    <span>{label}</span> <b className="text-end">{children}</b>
-  </li>
-);
-
 const RejoinSuccess = ({
   contributionStartDate,
-  cancellationDeadline,
   paymentRate,
+  currentRateUntilNewOne,
   fundName,
 }: RejoinSummary) => {
   const { formatMessage } = useIntl();
@@ -55,18 +54,21 @@ const RejoinSuccess = ({
         style={{ maxWidth: '26rem' }}
         aria-label={formatMessage({ id: 'secondPillarRejoin.success.summary' })}
       >
+        <ContributionRows
+          restartDate={contributionStartDate}
+          rateOnRestart={currentRateUntilNewOne?.currentRate ?? paymentRate}
+          rateOnRestartNote={<FormattedMessage id="secondPillarRejoin.success.taxFree" />}
+          newRate={
+            currentRateUntilNewOne && {
+              from: currentRateUntilNewOne.newRateFrom,
+              rate: paymentRate,
+            }
+          }
+        />
         <SummaryItem
-          label={<FormattedMessage id="secondPillarRejoin.success.contributionsStart" />}
+          label={<FormattedMessage id="secondPillarRejoin.success.stateAdds" />}
+          note={<FormattedMessage id="secondPillarRejoin.success.stateAddsSource" />}
         >
-          {formatDateYear(contributionStartDate)}
-        </SummaryItem>
-        <SummaryItem label={<FormattedMessage id="secondPillarRejoin.paymentRate.label" />}>
-          <FormattedMessage
-            id="secondPillarRejoin.paymentRate.value"
-            values={{ rate: paymentRate }}
-          />
-        </SummaryItem>
-        <SummaryItem label={<FormattedMessage id="secondPillarRejoin.success.stateAdds" />}>
           <FormattedMessage
             id="secondPillarRejoin.paymentRate.value"
             values={{ rate: STATE_CONTRIBUTION_PERCENT }}
@@ -79,10 +81,7 @@ const RejoinSuccess = ({
         )}
       </ul>
       <p className="mx-auto mt-4 mb-0 text-pretty" style={{ maxWidth: '26rem' }}>
-        <FormattedMessage
-          id="secondPillarRejoin.success.cancellation"
-          values={{ deadline: formatDateYear(dayInTallinn(cancellationDeadline)) }}
-        />
+        <FormattedMessage id="secondPillarRejoin.success.cancellation" />
       </p>
     </SuccessNotice>
   );

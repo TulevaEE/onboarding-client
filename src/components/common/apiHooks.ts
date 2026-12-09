@@ -122,15 +122,22 @@ import {
   OnboardingSurveyCommand,
 } from '../flows/savingsAccount/SavingsFundOnboarding/types.api';
 
-export function usePendingApplications(): UseQueryResult<Application[]> {
-  return useQuery({ queryKey: ['pendingApplications'], queryFn: () => getPendingApplications() });
+export function usePendingApplications(
+  options: { retryOnMount?: boolean } = {},
+): UseQueryResult<Application[]> {
+  return useQuery({
+    queryKey: ['pendingApplications'],
+    queryFn: () => getPendingApplications(),
+    ...options,
+  });
 }
 
-export function useCompletedApplications() {
+export function useCompletedApplications(options: { retryOnMount?: boolean } = {}) {
   return useQuery({
     queryKey: ['completedApplications'],
     queryFn: () => getCompletedApplications(),
     retry: 1,
+    ...options,
   });
 }
 
@@ -242,12 +249,13 @@ export function useFundPensionStatus(): UseQueryResult<FundPensionStatus> {
 }
 
 export function useRejoinPermission(
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; retryOnMount?: boolean } = {},
 ): UseQueryResult<RejoinPermission> {
   return useQuery({
     queryKey: ['rejoinPermission'],
     queryFn: () => getRejoinPermission(),
     retry: false,
+    ...options,
     enabled: options.enabled ?? true,
   });
 }

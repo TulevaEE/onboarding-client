@@ -7,11 +7,48 @@ import { SuccessNotice2 } from '../../common/SuccessNotice2/SuccessNotice2';
 import { State } from '../../../../types';
 import { BackToInternetBankButton } from '../../partner/BackToPartner/BackToInternetBankButton';
 import { Nudge } from '../../../common/nudge/Nudge';
+import { formatDateFromWithYear, formatDateToWithYear } from '../../../common/dateFormatter';
+import {
+  RejoinDateAhead,
+  useStoppedContributions,
+} from '../../secondPillarRejoin/StoppedContributions';
 
 interface Props {
   userContributingFuturePayments: boolean;
   userHasTransferredFunds: boolean;
 }
+
+const FuturePayments = () => {
+  const { loading, stopped, cannotRestart, restartDate, rejoinDateAhead } =
+    useStoppedContributions();
+  if (loading || cannotRestart) {
+    return null;
+  }
+  if (!stopped) {
+    return (
+      <FormattedMessage
+        id="success.your.payments"
+        values={{
+          b: (chunks: string) => <b>{chunks}</b>,
+        }}
+      />
+    );
+  }
+  if (restartDate) {
+    return (
+      <FormattedMessage
+        id="success.your.payments.contributionsRestart"
+        values={{ restartDate: formatDateFromWithYear(restartDate) }}
+      />
+    );
+  }
+  return (
+    <>
+      <FormattedMessage id="success.your.payments.notContributing" />
+      <RejoinDateAhead date={rejoinDateAhead} />
+    </>
+  );
+};
 
 export const Success: React.FC<Props> = ({
   userContributingFuturePayments,
@@ -23,21 +60,13 @@ export const Success: React.FC<Props> = ({
         <FormattedMessage id="success.done" />
       </h2>
       <p>
-        {userContributingFuturePayments && (
-          <FormattedMessage
-            id="success.your.payments"
-            values={{
-              b: (chunks: string) => <b>{chunks}</b>,
-            }}
-          />
-        )}{' '}
-        <br className="d-none d-md-block" />
+        {userContributingFuturePayments && <FuturePayments />} <br className="d-none d-md-block" />
         {userHasTransferredFunds && (
           <FormattedMessage
             id="success.shares.switched"
             values={{
               b: (chunks: string) => <b>{chunks}</b>,
-              transferDate: secondPillarTransferDate().format('DD.MM.YYYY'),
+              transferDate: formatDateToWithYear(secondPillarTransferDate().format('YYYY-MM-DD')),
             }}
           />
         )}

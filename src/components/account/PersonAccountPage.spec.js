@@ -19,6 +19,9 @@ jest.mock('../common/apiHooks', () => ({
   useSavingsFundOnboardingStatus: () => ({ data: undefined }),
 }));
 jest.mock('./usePaymentRateRedirect', () => ({ usePaymentRateRedirect: () => undefined }));
+jest.mock('../flows/secondPillarRejoin/StoppedContributions', () => ({
+  useStoppedContributions: () => ({ loading: false, cannotRestart: false }),
+}));
 /**
  * @deprecated Use PersonAccountPageView.test.tsx
  */

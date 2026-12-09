@@ -33,7 +33,9 @@ import { RejoinDisclaimers } from './RejoinDisclaimers';
 import { useMandateBatchSigning } from '../withdrawals/signing/useMandateBatchSigning';
 import { TranslationKey } from '../../translations';
 import { flowPath, reviewPath, successPath } from './secondPillarRejoinPaths';
-import { RejoinSummary } from './SecondPillarRejoinSuccess';
+import { CurrentRateUntilNewOne, RejoinSummary } from './SecondPillarRejoinSuccess';
+import { restartsBefore } from './StoppedContributions';
+import { useRateOnDay } from '../secondPillarPaymentRate/rateOnDay';
 import { PendingRejoinApplication } from './PendingRejoinApplication';
 import { RejoinRefusalReason, dateToWaitForRejoining } from './RejoinRefusalReason';
 import { RejoinNotYet, opensFilingWindow } from './RejoinNotYet';
@@ -95,6 +97,9 @@ export const SecondPillarRejoin = () => {
     usePendingApplications();
   const { data: rejoinPermission, isInitialLoading: isAskingPensionikeskus } =
     useRejoinPermission();
+  const rateOnRestart = useRateOnDay(
+    mandateDeadlines?.secondPillarRejoinContributionStartDate ?? null,
+  );
 
   if (
     !funds ||
@@ -113,8 +118,10 @@ export const SecondPillarRejoin = () => {
         funds={funds.filter(isOpenForContributions)}
         activeFundIsin={activeSecondPillarFundIsin(sourceFunds)}
         paymentRateOnFile={paymentRateThatApplies(user)}
+        rateOnRestart={rateOnRestart.rate}
         taxWinExplanation={taxWinExplanationFor(user)}
         contributionStartDate={mandateDeadlines.secondPillarRejoinContributionStartDate}
+        paymentRateFulfillmentDate={mandateDeadlines.paymentRateFulfillmentDate}
         cancellationDeadline={mandateDeadlines.secondPillarRejoinDeadline}
         pendingApplications={pendingApplications}
         rejoinPermission={rejoinPermission}
@@ -148,8 +155,10 @@ const RejoinApplication = ({
   funds,
   activeFundIsin,
   paymentRateOnFile,
+  rateOnRestart,
   taxWinExplanation,
   contributionStartDate,
+  paymentRateFulfillmentDate,
   cancellationDeadline,
   pendingApplications,
   rejoinPermission,
@@ -162,8 +171,10 @@ const RejoinApplication = ({
   funds: Fund[];
   activeFundIsin: string | undefined;
   paymentRateOnFile: number | undefined;
+  rateOnRestart: number | null;
   taxWinExplanation: TaxWinExplanation;
   contributionStartDate: string;
+  paymentRateFulfillmentDate: string;
   cancellationDeadline: string;
   pendingApplications: Application[] | undefined;
   rejoinPermission: RejoinPermission | undefined;
@@ -202,6 +213,15 @@ const RejoinApplication = ({
   const fundIsin = fundPick.isin;
   const chosenFund = funds.find((fund) => fund.isin === fundIsin) ?? null;
   const isChangingPaymentRate = paymentRate !== paymentRateOnFile;
+  const currentRateUntilNewOne: CurrentRateUntilNewOne | null =
+    rateOnRestart !== null &&
+    rateOnRestart !== paymentRate &&
+    restartsBefore(contributionStartDate, paymentRateFulfillmentDate)
+      ? {
+          currentRate: rateOnRestart,
+          newRateFrom: paymentRateFulfillmentDate,
+        }
+      : null;
   const isFundChosen = fundIsin !== null;
   const isChangingFund = isFundChosen && fundIsin !== activeFundIsin;
   const isAwaitingFundTerms = isChangingFund && !hasAgreedToTerms;
@@ -224,8 +244,8 @@ const RejoinApplication = ({
   if (signed) {
     const summary: RejoinSummary = {
       contributionStartDate,
-      cancellationDeadline,
       paymentRate,
+      currentRateUntilNewOne,
       fundName: chosenFund?.name ?? null,
     };
     return <Redirect to={{ pathname: successPath, search, state: summary }} />;
@@ -314,7 +334,9 @@ const RejoinApplication = ({
           <ApplicationCard
             id="rejoin-application"
             titleId="secondPillarRejoin.review.rejoin.title"
-            notes={<RejoinDisclaimers className="mt-3" />}
+            notes={
+              <RejoinDisclaimers cancellationDeadline={cancellationDeadline} className="mt-3" />
+            }
           >
             <FormattedMessage id="secondPillarRejoin.review.rejoin" />
           </ApplicationCard>
@@ -322,6 +344,11 @@ const RejoinApplication = ({
             <ApplicationCard
               id="rejoin-payment-rate"
               titleId="secondPillarRejoin.review.paymentRate.title"
+              notes={
+                <p role="note" className="mt-3 mb-0">
+                  <FormattedMessage id="secondPillarRejoin.review.paymentRate.changeYearly" />
+                </p>
+              }
             >
               <FormattedMessage
                 id="secondPillarRejoin.review.paymentRate"

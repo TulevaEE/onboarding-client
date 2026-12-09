@@ -6,6 +6,7 @@ import {
   formatDateOn,
   formatDateOnWithYear,
   formatDateRange,
+  formatDateToWithYear,
   formatDateUntil,
   formatDateYear,
   timeInTallinn,
@@ -86,6 +87,20 @@ describe('DateFormatter functions', () => {
       expect(formatDateOnWithYear('2027-11-01')).toBe('1.\u00a0novembril\u00a02027');
       expect(formatDateOnWithYear('2027-05-31')).toBe('31.\u00a0mail\u00a02027');
       expect(formatDateOnWithYear('2026-12-31T22:30:00Z')).toBe('1.\u00a0jaanuaril\u00a02027');
+    });
+
+    it('inflects the Estonian month for "to" and keeps the year with the day', () => {
+      moment.locale('et');
+
+      expect(formatDateToWithYear('2027-05-01')).toBe('1.\u00a0maile\u00a02027');
+      expect(formatDateToWithYear('2027-09-01')).toBe('1.\u00a0septembrile\u00a02027');
+      expect(formatDateToWithYear('2026-12-31T22:30:00Z')).toBe('1.\u00a0jaanuarile\u00a02027');
+    });
+
+    it('keeps the "to" date with its year in English', () => {
+      moment.locale('en');
+
+      expect(formatDateToWithYear('2027-05-01')).toBe('May\u00a01,\u00a02027');
     });
 
     it('keeps the date with its year in English, on the day it is in Tallinn', () => {

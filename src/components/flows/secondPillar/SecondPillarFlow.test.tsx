@@ -7,8 +7,10 @@ import { initializeConfiguration } from '../../config/config';
 import LoggedInApp from '../../LoggedInApp';
 import { createDefaultStore, login, renderWrapped } from '../../../test/utils';
 import {
+  applicationsBackend,
   mandatesBackend,
   nudgeBackend,
+  rejoinPermissionBackend,
   userBackend,
   useTestBackendsExcept,
 } from '../../../test/backend';
@@ -282,6 +284,103 @@ describe('2nd pillar flow', () => {
 
     await expectSuccessScreen(true, false);
   }, 20_000);
+});
+
+describe('2nd pillar flow for a saver who pays no contributions while waiting to rejoin', () => {
+  beforeEach(() => {
+    userBackend(server, {
+      secondPillarContributions: {
+        contributing: false,
+        restartDate: null,
+        rejoinPossibleFrom: '2099-04-01',
+      },
+    });
+    rejoinPermissionBackend(server, { permitted: false });
+    initializeComponent();
+    history.push('/2nd-pillar-flow');
+  });
+
+  test('says their contributions go to the chosen fund once they start again, not from now on', async () => {
+    expect(
+      await screen.findByText(/Your pension account overview/i, undefined, { timeout: 10_000 }),
+    ).toBeInTheDocument();
+
+    expect(
+      await screen.findByText(
+        'Your existing funds will be transferred, and your portfolio will benefit from Tuleva’s low fees. You are not paying II pillar contributions at the moment. When they start again, they will go to the chosen fund. The transfer is free of charge.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        /^To get your existing funds to Tuleva as soon as possible, make the change by/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/^Your future contributions will be directed to Tuleva/),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe('2nd pillar flow for a saver whose pending rejoin restarts contributions', () => {
+  beforeEach(() => {
+    userBackend(server, {
+      secondPillarContributions: {
+        contributing: false,
+        restartDate: null,
+        rejoinPossibleFrom: '2026-12-01',
+      },
+    });
+    rejoinPermissionBackend(server, { permitted: true });
+    applicationsBackend(server, [
+      {
+        id: 9003,
+        status: 'PENDING',
+        creationTime: '2026-11-20T10:00:00Z',
+        type: 'REJOIN',
+        details: {
+          cancellationDeadline: '2026-11-30T21:59:59.999999999Z',
+          fulfillmentDate: '2027-05-01',
+        },
+      },
+    ]);
+    initializeComponent();
+    history.push('/2nd-pillar-flow');
+  });
+
+  test('names the day their contributions start going to the chosen fund', async () => {
+    expect(
+      await screen.findByText(
+        'Your existing funds will be transferred, and your portfolio will benefit from Tuleva’s low fees. From May 1, 2027, your contributions will go to the chosen fund. The transfer is free of charge.',
+        undefined,
+        { timeout: 10_000 },
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('2nd pillar flow for a saver whose contributions cannot restart after a payout', () => {
+  beforeEach(() => {
+    userBackend(server, {
+      secondPillarContributions: {
+        contributing: false,
+        restartDate: null,
+        rejoinPossibleFrom: null,
+      },
+    });
+    rejoinPermissionBackend(server, { permitted: false, decision: 'CONTRIBUTIONS_CANNOT_RESTART' });
+    initializeComponent();
+    history.push('/2nd-pillar-flow');
+  });
+
+  test('speaks only of the transfer, not of contributions', async () => {
+    expect(
+      await screen.findByText(
+        'Your existing funds will be transferred, and your portfolio will benefit from Tuleva’s low fees. The transfer is free of charge.',
+        undefined,
+        { timeout: 10_000 },
+      ),
+    ).toBeInTheDocument();
+  });
 });
 
 async function expectSuccessScreen(withCurrentFundUnits = true, withFutureContributions = true) {
