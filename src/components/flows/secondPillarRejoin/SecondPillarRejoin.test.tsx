@@ -692,7 +692,32 @@ describe('When an eligible person rejoins the II pillar', () => {
     expect(summaryItems()[0]).toHaveTextContent('Contributions start September 1, 2027');
   });
 
-  test('says until which day in Estonia the application can be cancelled', async () => {
+  test('tells them before signing until which day in Estonia they can cancel, next to the rule that rejoining is for good', async () => {
+    await renderAt('/2nd-pillar-rejoin');
+    userEvent.click(nextButton());
+
+    expect(reviewNoteText()).toBe(
+      `${restriction} You can cancel the application on your account page until November 30.`,
+    );
+  });
+
+  test('names the day in Estonia as the last day to cancel, while the browser is still on the day before', async () => {
+    mandateDeadlinesBackend(server, DEADLINE_JUST_PAST_MIDNIGHT_IN_ESTONIA);
+    await renderAt('/2nd-pillar-rejoin');
+    userEvent.click(nextButton());
+
+    expect(reviewNoteText()).toMatch(/on your account page until December 1\.$/);
+  });
+
+  test('dates the last day to cancel from the filing window', async () => {
+    mandateDeadlinesBackend(server, MARCH_WINDOW);
+    await renderAt('/2nd-pillar-rejoin');
+    userEvent.click(nextButton());
+
+    expect(reviewNoteText()).toMatch(/on your account page until March 31\.$/);
+  });
+
+  test('reminds them on the success page that they can still cancel, leaving the date to the application itself', async () => {
     await renderAt('/2nd-pillar-rejoin');
 
     signApplications();
@@ -700,27 +725,21 @@ describe('When an eligible person rejoins the II pillar', () => {
     expect(await successHeading()).toBeInTheDocument();
     expect(
       screen.getByText(
-        'If you change your mind, you can cancel the application on your account page until November 30, 2026.',
+        'If you change your mind, you can cancel the application on your account page.',
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/November\s30/)).not.toBeInTheDocument();
   });
 
-  test('names the day in Estonia as the last day to cancel, while the browser is still on the day before', async () => {
-    mandateDeadlinesBackend(server, DEADLINE_JUST_PAST_MIDNIGHT_IN_ESTONIA);
-    await renderAt('/2nd-pillar-rejoin');
-
-    signApplications();
-
-    expect(await successHeading()).toBeInTheDocument();
-    expect(
-      screen.getByText(/cancel the application on your account page until December 1, 2026\.$/),
-    ).toBeInTheDocument();
-  });
-
-  test('names the last day to cancel in Estonian', async () => {
+  test('names the last day to cancel in Estonian before signing, and only the way to cancel after', async () => {
     moment.locale('et');
     render('/2nd-pillar-rejoin', new QueryClient(), 'et');
     userEvent.click(await screen.findByRole('button', { name: 'Edasi' }));
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /Kuni 30\.\s+novembrini saad avalduse oma konto lehel tühistada\.$/,
+    );
+
     userEvent.click(screen.getByRole('checkbox', { name: /prospektide/ }));
     userEvent.click(screen.getByRole('button', { name: 'Allkirjastan ja saadan' }));
 
@@ -728,21 +747,7 @@ describe('When an eligible person rejoins the II pillar', () => {
       await screen.findByRole('heading', { name: 'Avaldused on esitatud' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        'Kui mõtled ümber, saad avalduse oma konto lehel tühistada. Viimane päev selleks on 30. november 2026.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  test('dates the last day to cancel from the filing window', async () => {
-    mandateDeadlinesBackend(server, MARCH_WINDOW);
-    await renderAt('/2nd-pillar-rejoin');
-
-    signApplications();
-
-    expect(await successHeading()).toBeInTheDocument();
-    expect(
-      screen.getByText(/cancel the application on your account page until March 31, 2027\.$/),
+      screen.getByText('Kui mõtled ümber, saad avalduse oma konto lehel tühistada.'),
     ).toBeInTheDocument();
   });
 
@@ -1405,6 +1410,11 @@ describe('When an eligible person rejoins the II pillar', () => {
   const DEADLINE_JUST_PAST_MIDNIGHT_IN_ESTONIA = rejoinWindow('2026-11-30T22:30:00Z', '2027-05-01');
   const restriction =
     "You can use the money from age 60. After rejoining, you can't stop contributions again or withdraw the money a second time.";
+  const reviewNote = () =>
+    within(screen.getByRole('region', { name: /contributing to the II\spillar again/ })).getByRole(
+      'note',
+    );
+  const reviewNoteText = () => reviewNote().textContent?.replace(/\s+/g, ' ');
   const heading = () =>
     screen.findByRole('heading', { name: 'Save in the II pillar again and win on taxes' });
   const lead = () => screen.getByText(/^The state directs/);

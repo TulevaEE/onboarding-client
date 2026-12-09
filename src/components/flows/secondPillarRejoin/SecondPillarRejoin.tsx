@@ -244,7 +244,6 @@ const RejoinApplication = ({
   if (signed) {
     const summary: RejoinSummary = {
       contributionStartDate,
-      cancellationDeadline,
       paymentRate,
       currentRateUntilNewOne,
       fundName: chosenFund?.name ?? null,
@@ -335,7 +334,9 @@ const RejoinApplication = ({
           <ApplicationCard
             id="rejoin-application"
             titleId="secondPillarRejoin.review.rejoin.title"
-            notes={<RejoinDisclaimers className="mt-3" />}
+            notes={
+              <RejoinDisclaimers cancellationDeadline={cancellationDeadline} className="mt-3" />
+            }
           >
             <FormattedMessage id="secondPillarRejoin.review.rejoin" />
           </ApplicationCard>

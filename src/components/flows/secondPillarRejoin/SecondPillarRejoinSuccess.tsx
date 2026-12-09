@@ -1,7 +1,6 @@
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Redirect, useLocation } from 'react-router-dom';
 import { ACCOUNT_PATH } from '../../paths';
-import { dayInTallinn, formatDateYear } from '../../common/dateFormatter';
 import { ContributionRows } from '../secondPillarPaymentRate/ContributionRows';
 import { SummaryItem } from '../common/SummaryItem';
 import { usePageTitle } from '../../common/usePageTitle';
@@ -17,7 +16,6 @@ export type CurrentRateUntilNewOne = {
 
 export type RejoinSummary = {
   contributionStartDate: string;
-  cancellationDeadline: string;
   paymentRate: PaymentRate;
   currentRateUntilNewOne: CurrentRateUntilNewOne | null;
   fundName: string | null;
@@ -40,7 +38,6 @@ export const SecondPillarRejoinSuccess = () => {
 
 const RejoinSuccess = ({
   contributionStartDate,
-  cancellationDeadline,
   paymentRate,
   currentRateUntilNewOne,
   fundName,
@@ -84,10 +81,7 @@ const RejoinSuccess = ({
         )}
       </ul>
       <p className="mx-auto mt-4 mb-0 text-pretty" style={{ maxWidth: '26rem' }}>
-        <FormattedMessage
-          id="secondPillarRejoin.success.cancellation"
-          values={{ deadline: formatDateYear(dayInTallinn(cancellationDeadline)) }}
-        />
+        <FormattedMessage id="secondPillarRejoin.success.cancellation" />
       </p>
     </SuccessNotice>
   );
