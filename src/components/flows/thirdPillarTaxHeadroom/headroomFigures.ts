@@ -5,6 +5,7 @@ export type HeadroomFigures = {
   expectedIncomeIsOwn: boolean;
   expectedMonthlyIncome: number;
   expectedMonthsDiffer: boolean;
+  paid: number;
   limit: number;
   limitIsEstimate: boolean;
   remaining: number;
@@ -23,6 +24,9 @@ export const invitesHeadroomCalculation = (headroom: ThirdPillarTaxHeadroom | nu
 
 const centsOf = (amount: number) => Math.round(amount * 100);
 
+const wholeEurosPaidAddingUpToTheLimit = ({ paid, limit, remaining }: ThirdPillarTaxHeadroom) =>
+  paid > limit ? Math.floor(paid) : limit - remaining;
+
 export const headroomFiguresOf = (headroom: ThirdPillarTaxHeadroom): HeadroomFigures => {
   const amounts = headroom.expectedIncome.map(({ amount }) => amount);
   const expectedIncome = amounts.reduce((sum, amount) => sum + amount, 0);
@@ -36,6 +40,7 @@ export const headroomFiguresOf = (headroom: ThirdPillarTaxHeadroom): HeadroomFig
       amounts.length > 0 && headroom.expectedIncome.every(({ source }) => source === 'CORRECTED'),
     expectedMonthlyIncome: Math.floor(expectedIncome / Math.max(amounts.length, 1)),
     expectedMonthsDiffer: new Set(amounts).size > 1,
+    paid: wholeEurosPaidAddingUpToTheLimit(headroom),
     limit: headroom.limit,
     limitIsEstimate: headroom.limitCertainty === 'ESTIMATED',
     remaining: headroom.remaining,
@@ -45,5 +50,8 @@ export const headroomFiguresOf = (headroom: ThirdPillarTaxHeadroom): HeadroomFig
     suggestsRecurringPayment: headroom.paymentSuggestion === 'RECURRING',
   };
 };
+
+export const wholeEurosAboveRemaining = (remaining: number, amount: number) =>
+  Math.max(Math.floor(amount - remaining), 0);
 
 export const monthNumberOf = (yearMonth: string) => Number(yearMonth.split('-')[1]);

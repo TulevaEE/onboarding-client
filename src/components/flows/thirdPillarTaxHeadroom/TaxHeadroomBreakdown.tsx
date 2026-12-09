@@ -283,7 +283,7 @@ export const TaxHeadroomBreakdown = ({
           />
           <BreakdownRow
             label={<FormattedMessage id="thirdPillarTaxHeadroom.breakdown.paid" />}
-            amount={<WholeEuro amount={-Math.floor(headroom.paid)} />}
+            amount={<WholeEuro amount={-figures.paid} />}
           />
         </tbody>
         <tfoot>

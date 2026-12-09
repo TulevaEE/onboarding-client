@@ -2,7 +2,7 @@ import React from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { ThirdPillarTaxHeadroom } from '../../common/apiModels/taxHeadroom';
 import { Amount, formatAmount } from './Amount';
-import { headroomFiguresOf } from './headroomFigures';
+import { headroomFiguresOf, wholeEurosAboveRemaining } from './headroomFigures';
 import { HeadroomMeter } from './HeadroomMeter';
 
 type NoteProps = {
@@ -34,7 +34,7 @@ const PaymentHeadroomNote = ({
     );
   }
 
-  const amountAboveRemaining = Math.max(amount - remaining, 0);
+  const amountAboveRemaining = wholeEurosAboveRemaining(remaining, amount);
   const remainingAmount =
     amount === remaining ? (
       <Amount amount={remaining} className="fw-medium text-body" />

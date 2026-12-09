@@ -3,7 +3,7 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Amount, formatAmount } from './Amount';
 import { ThirdPillarTaxHeadroom } from '../../common/apiModels/taxHeadroom';
 import { TranslationKey } from '../../translations';
-import { headroomFiguresOf } from './headroomFigures';
+import { headroomFiguresOf, wholeEurosAboveRemaining } from './headroomFigures';
 import styles from './HeadroomMeter.module.scss';
 
 type Props = {
@@ -34,17 +34,15 @@ export const HeadroomMeter = ({
   size = 'regular',
   className = '',
 }: Props) => {
-  const { paid } = headroom;
-  const { limit, limitIsEstimate } = headroomFiguresOf(headroom);
+  const { paid, limit, limitIsEstimate, remaining } = headroomFiguresOf(headroom);
   const { formatMessage } = useIntl();
   const filled = useFillsAfterFirstPaint();
 
-  const remainingBeforePlanned = Math.max(limit - paid, 0);
-  const plannedWithinLimit = Math.min(planned, remainingBeforePlanned);
-  const plannedAboveLimit = Math.max(planned - remainingBeforePlanned, 0);
+  const plannedAboveLimit = wholeEurosAboveRemaining(remaining, planned);
+  const plannedWithinLimit = planned - plannedAboveLimit;
   const scale = Math.max(limit, paid + planned);
   const shareOf = (amount: number) => (amount / scale) * 100;
-  const goesOverLimit = scale > limit;
+  const goesOverLimit = plannedAboveLimit > 0 || paid > limit;
 
   const segments: Segment[] = [
     { amount: paid, labelId: 'thirdPillarTaxHeadroom.meter.paid', className: styles.paid },

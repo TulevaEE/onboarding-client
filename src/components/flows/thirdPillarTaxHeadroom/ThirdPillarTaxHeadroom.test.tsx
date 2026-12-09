@@ -338,6 +338,26 @@ describe('III pillar tax win headroom', () => {
     ).toBeInTheDocument();
   });
 
+  test("shows amounts that add up when this year's payments have cents", async () => {
+    thirdPillarTaxHeadroomBackend(server, {
+      ...mockThirdPillarTaxHeadroom,
+      paid: 3260.5,
+      remaining: 1239,
+    });
+
+    openApp('/3rd-pillar-tax-headroom/result');
+
+    expect(await screen.findByText('Paid')).toHaveTextContent(/^Paid 3261\s€$/);
+    userEvent.click(screen.getByText('How we calculated this'));
+    const breakdown = screen.getByRole('table');
+    expect(
+      within(breakdown).getByRole('row', { name: /Paid into III\spillar this year −3\s261\s€/ }),
+    ).toBeInTheDocument();
+    expect(
+      within(breakdown).getByRole('row', { name: /You can still put in 1\s239\s€/ }),
+    ).toBeInTheDocument();
+  });
+
   test('marks the limit as an estimate while part of the year is still a guess', async () => {
     thirdPillarTaxHeadroomBackend(server, mockThirdPillarTaxHeadroom);
 
@@ -766,6 +786,23 @@ describe('III pillar payment with a known tax win headroom', () => {
     expect(screen.getByText(/in with a tax win\./)).toHaveTextContent(
       /^This year you can still put about 1240\s€ in with a tax win\.$/,
     );
+  });
+  test("shows nothing above the limit for the remaining amount when this year's payments have cents", async () => {
+    thirdPillarTaxHeadroomBackend(server, { ...mockThirdPillarTaxHeadroom, paid: 3260.5 });
+
+    openApp('/3rd-pillar-payment');
+
+    userEvent.click(await screen.findByRole('button', { name: /^Use 1240\s€$/ }));
+
+    expect(await screen.findByRole('progressbar', { name: 'This payment' })).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar', { name: 'Above the limit' })).not.toBeInTheDocument();
+
+    const input = await amountInput();
+    userEvent.clear(input);
+    userEvent.type(input, '1240.5');
+
+    expect(screen.queryByRole('progressbar', { name: 'Above the limit' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/gets no tax win/)).not.toBeInTheDocument();
   });
 });
 
