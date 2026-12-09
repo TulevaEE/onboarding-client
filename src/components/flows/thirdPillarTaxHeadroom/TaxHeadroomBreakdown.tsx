@@ -15,6 +15,7 @@ type Props = {
   onCorrectMonth: (month: string, amount: number | null) => void;
   onCorrectYear: (amount: number | null) => void;
   correctionFailed: boolean;
+  saving: boolean;
   yearlyIncomeInput: RefObject<HTMLInputElement>;
   className?: string;
 };
@@ -73,6 +74,7 @@ const AmountInput = ({
   onChange,
   inputRef,
   describedBy,
+  saving,
 }: {
   id: string;
   amount: number;
@@ -82,6 +84,7 @@ const AmountInput = ({
   onChange: (amount: number | null) => void;
   inputRef?: RefObject<HTMLInputElement>;
   describedBy?: string;
+  saving: boolean;
 }) => {
   const saved = String(Math.floor(amount));
   const [value, setValue] = useState(saved);
@@ -91,10 +94,11 @@ const AmountInput = ({
     digits !== '' && Number(digits) >= minimum && Number(digits) <= maximum;
 
   useEffect(() => {
-    if (!focused.current) {
+    if (!focused.current && !(saving && edited.current)) {
       setValue(saved);
+      edited.current = false;
     }
-  }, [saved]);
+  }, [saved, saving]);
 
   return (
     <div className={`input-group ms-auto ${styles.amount}`}>
@@ -135,10 +139,12 @@ const ExpectedMonthRow = ({
   expected,
   label,
   onCorrect,
+  saving,
 }: {
   expected: ExpectedMonthlyIncome;
   label: ReactNode;
   onCorrect: (month: string, amount: number | null) => void;
+  saving: boolean;
 }) => {
   const id = `expected-income-${expected.month}`;
 
@@ -155,6 +161,7 @@ const ExpectedMonthRow = ({
           amount={expected.amount}
           maxDigits={MONTHLY_INCOME_MAX_DIGITS}
           onChange={(amount) => onCorrect(expected.month, amount)}
+          saving={saving}
         />
       </td>
     </tr>
@@ -169,6 +176,7 @@ export const TaxHeadroomBreakdown = ({
   onCorrectMonth,
   onCorrectYear,
   correctionFailed,
+  saving,
   yearlyIncomeInput,
   className = '',
 }: Props) => {
@@ -224,6 +232,7 @@ export const TaxHeadroomBreakdown = ({
                     maxDigits={YEARLY_INCOME_MAX_DIGITS}
                     describedBy={YEARLY_INCOME_HELP_ID}
                     onChange={onCorrectYear}
+                    saving={saving}
                   />
                 </div>
                 <p id={YEARLY_INCOME_HELP_ID} className="text-body-secondary mt-2 mb-0">
@@ -256,6 +265,7 @@ export const TaxHeadroomBreakdown = ({
                 key={expected.month}
                 expected={expected}
                 onCorrect={onCorrectMonth}
+                saving={saving}
                 label={
                   <>
                     <span className="visually-hidden">

@@ -1,4 +1,4 @@
-import React, { ReactNode, useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Redirect, useHistory } from 'react-router-dom';
 import { captureException } from '@sentry/browser';
@@ -67,16 +67,26 @@ const ConsentPage = ({ initialFailure, onConsentLapsed }: ConsentPageProps) => {
   const [preparingConsent, setPreparingConsent] = useState(false);
   const [approvedEarlier, setApprovedEarlier] = useState(false);
   const [failure, setFailure] = useState<TranslationKey | null>(initialFailure);
+  const fetchInProgress = useRef<Promise<void> | null>(null);
   const approved = signed || approvedEarlier;
 
-  const fetchTaxData = async () => {
+  const fetchFreshTaxData = async () => {
     setFailure(null);
-    const { data, isError } = await refetch({ cancelRefetch: false });
+    const { data, isError } = await refetch();
     if (isError) {
       setFailure('thirdPillarTaxHeadroom.consent.fetchFailed');
     } else if (!data) {
       onConsentLapsed();
     }
+  };
+
+  const fetchTaxData = () => {
+    if (!fetchInProgress.current) {
+      fetchInProgress.current = fetchFreshTaxData().finally(() => {
+        fetchInProgress.current = null;
+      });
+    }
+    return fetchInProgress.current;
   };
 
   const failWithUnavailableConsent = (e: unknown) => {
@@ -127,9 +137,7 @@ const ConsentPage = ({ initialFailure, onConsentLapsed }: ConsentPageProps) => {
   };
 
   const viewConsent = async () => {
-    if (!approved) {
-      setFailure(null);
-    }
+    setFailure(null);
     try {
       const unsignedConsent = await consentToSign();
       if (unsignedConsent) {
@@ -175,11 +183,13 @@ const ConsentPage = ({ initialFailure, onConsentLapsed }: ConsentPageProps) => {
       <p className="text-body-secondary mt-2 mb-0 text-pretty">
         <FormattedMessage id="thirdPillarTaxHeadroom.consent.dueDiligence" />
       </p>
-      <p className="mt-3 mb-0">
-        <button type="button" className="btn btn-link p-0 align-baseline" onClick={viewConsent}>
-          <FormattedMessage id="thirdPillarTaxHeadroom.consent.view" />
-        </button>
-      </p>
+      {!approved && (
+        <p className="mt-3 mb-0">
+          <button type="button" className="btn btn-link p-0 align-baseline" onClick={viewConsent}>
+            <FormattedMessage id="thirdPillarTaxHeadroom.consent.view" />
+          </button>
+        </p>
+      )}
 
       {failure && (
         <p className="alert alert-danger mt-4 mb-0" role="alert">

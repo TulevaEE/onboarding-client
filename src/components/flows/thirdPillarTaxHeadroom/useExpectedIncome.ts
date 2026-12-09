@@ -21,6 +21,15 @@ const saveInOrder = (corrections: Correction[]) =>
     Promise.resolve(null),
   );
 
+const supersedes = (corrections: Correction[], earlier: Correction) =>
+  corrections.some(
+    (correction) =>
+      correction.kind === 'year' ||
+      (earlier.kind === 'month' &&
+        correction.kind === 'month' &&
+        correction.month === earlier.month),
+  );
+
 export const useExpectedIncomeCorrection = () => {
   const queryClient = useQueryClient();
   const unsaved = useRef<Correction[]>([]);
@@ -28,6 +37,7 @@ export const useExpectedIncomeCorrection = () => {
   const latestSave = useRef(0);
   const savesInFlight = useRef(0);
   const previousSave = useRef<Promise<unknown>>(Promise.resolve());
+  const failedCorrections = useRef<Correction[]>([]);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -49,7 +59,12 @@ export const useExpectedIncomeCorrection = () => {
     const isLastChange = () => isLatestSave() && unsaved.current.length === 0;
     try {
       const headroom = await sendAfterEarlierSaves(corrections);
+      failedCorrections.current = failedCorrections.current.filter(
+        (failedCorrection) => !supersedes(corrections, failedCorrection),
+      );
+      setFailed(failedCorrections.current.length > 0);
       if (isLatestSave()) {
+        queryClient.cancelQueries(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY);
         queryClient.setQueryData(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY, headroom);
       }
       if (isLastChange()) {
@@ -58,6 +73,7 @@ export const useExpectedIncomeCorrection = () => {
     } catch (error) {
       captureException(error);
       queryClient.invalidateQueries(THIRD_PILLAR_TAX_HEADROOM_QUERY_KEY);
+      failedCorrections.current = [...failedCorrections.current, ...corrections];
       setFailed(true);
       if (isLastChange()) {
         setSaving(false);
@@ -89,6 +105,7 @@ export const useExpectedIncomeCorrection = () => {
       return;
     }
     setSaving(true);
+    failedCorrections.current = [];
     setFailed(false);
     delay.current = window.setTimeout(save, CORRECTION_DELAY_MS);
   };

@@ -222,6 +222,7 @@ export const TaxHeadroomResult = () => {
         onCorrectMonth={correctMonth}
         onCorrectYear={correctYear}
         correctionFailed={failed}
+        saving={saving}
         yearlyIncomeInput={yearlyIncomeInput}
       />
 
