@@ -143,12 +143,6 @@ describe('II pillar heading links for a saver who pays no contributions', () => 
     rejoinPossibleFrom: '2027-12-01',
   };
 
-  const neverShowsLink = (name: string) =>
-    screen.findByRole('link', { name }, { timeout: 1500 }).then(
-      () => false,
-      () => true,
-    );
-
   beforeEach(() => {
     initializeConfiguration();
     useTestBackends(server);
@@ -164,7 +158,10 @@ describe('II pillar heading links for a saver who pays no contributions', () => 
       'href',
       '/2nd-pillar-flow',
     );
-    expect(await neverShowsLink('Change contribution')).toBe(true);
+    expect(
+      await screen.findByText(/^After a retirement-age payout, you cannot rejoin the II\spillar$/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Change contribution' })).not.toBeInTheDocument();
   });
 
   test('keeps the contribution change link for a saver who is waiting to rejoin', async () => {
