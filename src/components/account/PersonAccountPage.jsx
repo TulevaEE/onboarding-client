@@ -26,6 +26,7 @@ import {
 import { canAccessWithdrawals } from '../flows/withdrawals/utils';
 import { getBankName } from '../common/iban';
 import { usePaymentRateRedirect } from './usePaymentRateRedirect';
+import { TaxHeadroomCaption } from '../flows/thirdPillarTaxHeadroom/TaxHeadroomCaption';
 import { PortfolioLoader, SavingsFundStatementLoader } from './PortfolioLoader';
 import { useStoppedContributions } from '../flows/secondPillarRejoin/StoppedContributions';
 
@@ -204,7 +205,10 @@ export function PersonAccountPage(
             )}
           </SectionHeading>
           {thirdPillarSourceFunds && thirdPillarSourceFunds.length > 0 && (
-            <AccountStatement funds={thirdPillarSourceFunds} />
+            <>
+              <AccountStatement funds={thirdPillarSourceFunds} />
+              <TaxHeadroomCaption />
+            </>
           )}
         </>
       )}
