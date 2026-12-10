@@ -1,15 +1,18 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { useApplicationCancellation } from '../../common/apiHooks';
+import { ErrorResponse } from '../../common/apiModels';
 import { setCancellationMandateId } from '../../exchange/actions';
 import { useMandatePreview, useMandateSigning } from '../../exchange/hooks';
 
 export function useCancellationWithSigning(): {
-  cancelApplication: (applicationId: number) => Promise<number>;
+  cancelApplication: (applicationId: number) => void;
   cancelSigning: () => void;
   cancellationMandateId: number | null;
   signedMandateId: number | null;
   loading: boolean;
   challengeCode: string | null;
+  error: ErrorResponse | null;
+  resetError: () => void;
 } {
   const mutation = useApplicationCancellation();
   const signing = useMandateSigning();
@@ -19,11 +22,18 @@ export function useCancellationWithSigning(): {
     number | null
   >((state) => state.exchange.cancellationMandateId);
 
-  async function cancelApplication(applicationId: number): Promise<number> {
-    const cancellation = await mutation.mutateAsync(applicationId);
-    dispatch(setCancellationMandateId(cancellation.mandateId));
-    signing.sign({ id: cancellation.mandateId, pillar: 2 });
-    return cancellation.mandateId;
+  function cancelApplication(applicationId: number) {
+    mutation.mutate(applicationId, {
+      onSuccess: (cancellation) => {
+        dispatch(setCancellationMandateId(cancellation.mandateId));
+        signing.sign({ id: cancellation.mandateId, pillar: 2 });
+      },
+    });
+  }
+
+  function resetError() {
+    mutation.reset();
+    signing.resetError();
   }
 
   function cancelSigning() {
@@ -38,6 +48,8 @@ export function useCancellationWithSigning(): {
     signedMandateId: signing.signedMandateId,
     loading: mutation.isLoading || signing.loading,
     challengeCode: signing.challengeCode,
+    error: (mutation.error as ErrorResponse | null) ?? signing.error,
+    resetError,
   };
 }
 

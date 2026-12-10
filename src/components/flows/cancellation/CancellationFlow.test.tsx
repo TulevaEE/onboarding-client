@@ -150,6 +150,64 @@ describe('When a user is cancelling an application', () => {
     ).toBeInTheDocument();
   });
 
+  test('the saver sees an error when the cancellation is refused', async () => {
+    cancellationRefused('invalid.mandate.rejoin.cancellation.deadline.passed');
+    expect(await screen.findByText('II pillar early withdrawal application')).toBeInTheDocument();
+
+    userEvent.click(screen.getByText('Sign and send mandate'));
+
+    expect(
+      await screen.findByText('An error occurred. Please try again or reach out to us.'),
+    ).toBeInTheDocument();
+  });
+
+  test('the saver sees an error when signing the cancellation fails', async () => {
+    cancellationBackend(server);
+    smartIdSigningFails();
+    expect(await screen.findByText('II pillar early withdrawal application')).toBeInTheDocument();
+
+    userEvent.click(screen.getByText('Sign and send mandate'));
+
+    expect(
+      await screen.findByText('An error occurred. Please try again or reach out to us.'),
+    ).toBeInTheDocument();
+  });
+
+  test('the saver can close the error and try again', async () => {
+    cancellationRefused('invalid.mandate.rejoin.cancellation.deadline.passed');
+    expect(await screen.findByText('II pillar early withdrawal application')).toBeInTheDocument();
+    userEvent.click(screen.getByText('Sign and send mandate'));
+    expect(
+      await screen.findByText('An error occurred. Please try again or reach out to us.'),
+    ).toBeInTheDocument();
+
+    userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(
+      screen.queryByText('An error occurred. Please try again or reach out to us.'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Sign and send mandate')).toBeInTheDocument();
+  });
+
+  function cancellationRefused(code: string) {
+    server.use(
+      rest.post('http://localhost/v1/applications/123/cancellations', (req, res, ctx) =>
+        res(ctx.status(400), ctx.json({ errors: [{ code }] })),
+      ),
+    );
+  }
+
+  function smartIdSigningFails() {
+    server.use(
+      rest.put('http://localhost/v1/mandates/1/signature/smart-id', (req, res, ctx) =>
+        res(
+          ctx.status(500),
+          ctx.json({ errors: [{ code: 'smart.id.signature.session.not.found' }] }),
+        ),
+      ),
+    );
+  }
+
   function testApplication() {
     return {
       id: 123,
