@@ -647,6 +647,20 @@ describe('Additional Investment Fund status', () => {
     expect(screen.queryByRole('link', { name: 'Start investing' })).not.toBeInTheDocument();
   });
 
+  it('shows a refused person what they still hold without offering to invest more', async () => {
+    server.use(savingsFundOnboardingStatus.rejected());
+    server.use(savingsAccountStatement.partlyWithdrawnWithPendingWithdrawal());
+
+    initializeComponent();
+    history.push('/account');
+
+    expect(await screen.findByText('Your investment is worth')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Withdraw' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Start investing' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Deposit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open a new account' })).not.toBeInTheDocument();
+  });
+
   it('shows status when onboarding is completed', async () => {
     server.use(savingsFundOnboardingStatus.completed());
     server.use(savingsAccountStatement.zero());

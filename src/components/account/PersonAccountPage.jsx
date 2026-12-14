@@ -69,6 +69,7 @@ export function PersonAccountPage(
   } = props;
 
   const holdsSavingsFund = savingsFundOnboardingStatus?.status === 'COMPLETED';
+  const canInvestInSavingsFund = savingsFundOnboardingStatus?.status !== 'REJECTED';
   const isSummaryReady =
     !loadingCurrentBalance &&
     !loadingSavingsFundBalance &&
@@ -213,15 +214,19 @@ export function PersonAccountPage(
       {savingsFundBalance && (
         <>
           <SectionHeading titleId="accountStatement.savingsFund.heading">
-            <Link className="icon-link" to="/savings-fund/payment">
-              <FormattedMessage id="accountStatement.savingsFund.deposit" />
-            </Link>
+            {canInvestInSavingsFund && (
+              <Link className="icon-link" to="/savings-fund/payment">
+                <FormattedMessage id="accountStatement.savingsFund.deposit" />
+              </Link>
+            )}
             <Link className="icon-link" to="/savings-fund/withdraw">
               <FormattedMessage id="accountStatement.savingsFund.withdraw" />
             </Link>
-            <Link className="icon-link" to="/savings-fund/onboarding">
-              <FormattedMessage id="accountStatement.savingsFund.openNewAccount" />
-            </Link>
+            {canInvestInSavingsFund && (
+              <Link className="icon-link" to="/savings-fund/onboarding">
+                <FormattedMessage id="accountStatement.savingsFund.openNewAccount" />
+              </Link>
+            )}
           </SectionHeading>
           <AccountStatement funds={[savingsFundBalance]} />
         </>

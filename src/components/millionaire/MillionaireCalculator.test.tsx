@@ -1175,6 +1175,32 @@ describe('MillionaireCalculator', () => {
     );
   });
 
+  it('does not offer the savings fund to a person we have refused', () => {
+    givenOptimizedPillars();
+    mockUseSavingsFundOnboardingStatus.mockReturnValue({
+      data: { status: 'REJECTED' },
+    } as ReturnType<typeof useSavingsFundOnboardingStatus>);
+
+    renderCalculator();
+
+    expect(screen.getByTestId('cta-item-thirdPillarToTuleva')).toBeInTheDocument();
+    expect(screen.queryByTestId('cta-item-savingsFund')).not.toBeInTheDocument();
+  });
+
+  it('still offers the savings fund while the decision is pending', () => {
+    givenOptimizedPillars();
+    mockUseSavingsFundOnboardingStatus.mockReturnValue({
+      data: { status: 'PENDING' },
+    } as ReturnType<typeof useSavingsFundOnboardingStatus>);
+
+    renderCalculator();
+
+    expect(within(screen.getByTestId('cta-item-savingsFund')).getByRole('link')).toHaveAttribute(
+      'href',
+      '/savings-fund/onboarding',
+    );
+  });
+
   it('asks for a first deposit from a saver who joined the savings fund but never paid in', () => {
     givenOptimizedPillars();
     mockUseSavingsFundOnboardingStatus.mockReturnValue({
