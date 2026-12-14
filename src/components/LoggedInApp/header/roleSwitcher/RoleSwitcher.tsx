@@ -2,7 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FormattedMessage } from 'react-intl';
 import { Link } from 'react-router-dom';
 import config from 'react-global-configuration';
-import { useMe, usePendingOnboardings, useRoles, useSwitchRole } from '../../../common/apiHooks';
+import {
+  useMe,
+  usePendingOnboardings,
+  useRoles,
+  useSavingsFundPersonOnboardingStatus,
+  useSwitchRole,
+} from '../../../common/apiHooks';
 import { Role, SwitchRoleCommand, User } from '../../../common/apiModels';
 import { AccountIcon, AccountIconKind } from '../../../common/AccountIcon';
 import { PhosphorIcon } from '../../../common/PhosphorIcon';
@@ -42,6 +48,7 @@ export const RoleSwitcher = ({ userName, onRoleSwitch, onLogout }: Props) => {
   const { data: pendingOnboardings = [] } = usePendingOnboardings();
   const { data: user } = useMe();
   const { data: connectedApps = [] } = useConnectedApps();
+  const { data: personOnboardingStatus } = useSavingsFundPersonOnboardingStatus();
   const switchRole = useSwitchRole();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLSpanElement>(null);
@@ -112,6 +119,7 @@ export const RoleSwitcher = ({ userName, onRoleSwitch, onLogout }: Props) => {
   const hasConnectedApps = connectedApps.length > 0;
   const displayName = user?.role?.name ?? userName;
   const isReadOnlyAccount = isMinorActingAsSelf(user);
+  const canOpenNewAccount = !isReadOnlyAccount && personOnboardingStatus?.status !== 'REJECTED';
   const pendingChildren = pendingChildOnboardings(pendingOnboardings);
   const hasAnotherAccount =
     !isReadOnlyAccount && ((roles?.length ?? 0) > 1 || pendingChildren.length > 0);
@@ -218,20 +226,18 @@ export const RoleSwitcher = ({ userName, onRoleSwitch, onLogout }: Props) => {
               ))}
             </>
           )}
-          {!isReadOnlyAccount && (
-            <>
-              <Link
-                className="dropdown-item text-wrap text-balance d-flex align-items-center gap-2 link-primary fw-medium"
-                to="/savings-fund/onboarding"
-                onClick={() => setOpen(false)}
-                onKeyDown={handleKeyDown}
-              >
-                <PhosphorIcon name="plus" size={18} />
-                <FormattedMessage id="roleSwitcher.openNewAccount" />
-              </Link>
-              <hr className="dropdown-divider" />
-            </>
+          {canOpenNewAccount && (
+            <Link
+              className="dropdown-item text-wrap text-balance d-flex align-items-center gap-2 link-primary fw-medium"
+              to="/savings-fund/onboarding"
+              onClick={() => setOpen(false)}
+              onKeyDown={handleKeyDown}
+            >
+              <PhosphorIcon name="plus" size={18} />
+              <FormattedMessage id="roleSwitcher.openNewAccount" />
+            </Link>
           )}
+          {(canOpenNewAccount || hasAnotherAccount) && <hr className="dropdown-divider" />}
           <a
             href="/login"
             className="dropdown-item text-wrap text-balance d-flex align-items-center gap-2"
