@@ -632,6 +632,21 @@ describe('Additional Investment Fund status', () => {
     ).toBeInTheDocument();
   });
 
+  it('does not offer investing to a person we have refused', async () => {
+    server.use(savingsFundOnboardingStatus.rejected());
+    server.use(savingsAccountStatement.none());
+
+    initializeComponent();
+    history.push('/account');
+
+    expect(await screen.findAllByTestId('status-box-row')).not.toHaveLength(0);
+    await waitFor(() => expect(screen.getAllByTestId('status-box-row')).toHaveLength(3));
+    expect(
+      screen.queryByRole('heading', { name: 'Additional Investment Fund' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Start investing' })).not.toBeInTheDocument();
+  });
+
   it('shows status when onboarding is completed', async () => {
     server.use(savingsFundOnboardingStatus.completed());
     server.use(savingsAccountStatement.zero());
@@ -842,9 +857,17 @@ const savingsFundOnboardingStatus = {
     ),
   notStarted: () =>
     rest.get('/v1/savings/onboarding/status', (req, res, ctx) => res(ctx.json({ status: null }))),
+  rejected: () =>
+    rest.get('/v1/savings/onboarding/status', (req, res, ctx) =>
+      res(ctx.json({ status: 'REJECTED' })),
+    ),
 };
 
 const savingsAccountStatement = {
+  none: () =>
+    rest.get('http://localhost/v1/savings-account-statement', (req, res, ctx) =>
+      res(ctx.status(204)),
+    ),
   zero: () =>
     rest.get('http://localhost/v1/savings-account-statement', (req, res, ctx) =>
       res(ctx.json({ ...additionalSavingsFund, value: 0, contributions: 0 })),

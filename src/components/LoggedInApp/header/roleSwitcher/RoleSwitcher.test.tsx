@@ -11,6 +11,7 @@ import {
   connectedAppsBackend,
   pendingOnboardingsBackend,
   rolesBackend,
+  savingsFundPersonOnboardingStatusBackend,
   switchRoleBackend,
   userBackend,
 } from '../../../../test/backend';
@@ -100,6 +101,7 @@ beforeEach(() => {
   getAuthentication().update(anAuthenticationManager());
   pendingOnboardingsBackend(server);
   connectedAppsBackend(server);
+  savingsFundPersonOnboardingStatusBackend(server);
 });
 
 describe('RoleSwitcher', () => {
@@ -115,6 +117,49 @@ describe('RoleSwitcher', () => {
       expect(
         await screen.findByRole('link', { name: 'Open an account for a child or company' }),
       ).toHaveAttribute('href', '/savings-fund/onboarding');
+    });
+
+    it('does not offer opening a new account to a person we have refused', async () => {
+      savingsFundPersonOnboardingStatusBackend(server, 'REJECTED');
+      rolesBackend(server, [personalRole]);
+      userBackend(server, { role: personalRole });
+
+      renderRoleSwitcher();
+
+      userEvent.click(await screen.findByRole('button', { name: /John Doe/i }));
+
+      expect(await screen.findByRole('link', { name: 'Security' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('link', { name: 'Open an account for a child or company' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(menuOutline()).toEqual(['My account', 'Security', 'Eesti keeles', DIVIDER, 'Log out']);
+    });
+
+    it('keeps the accounts a refused person already has apart from logging out', async () => {
+      savingsFundPersonOnboardingStatusBackend(server, 'REJECTED');
+      setupSwitchFlow();
+
+      renderRoleSwitcher();
+
+      userEvent.click(await screen.findByRole('button', { name: /John Doe/i }));
+
+      expect(await screen.findByRole('button', { name: 'Test OÜ' })).toBeInTheDocument();
+      expect(await screen.findByRole('link', { name: 'Security' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(menuOutline()).toEqual([
+          'My account',
+          'Security',
+          'Eesti keeles',
+          DIVIDER,
+          'Switch account',
+          'John Doe',
+          'Test OÜ',
+          DIVIDER,
+          'Log out',
+        ]),
+      );
     });
 
     it('reaches the open-new-account link with arrow keys', async () => {

@@ -25,6 +25,10 @@ const SavingsFundStatusBox: FC<SavingsFundStatusBoxProps> = ({ loading, last }) 
 
   const holdsValue = savingsFundBalance != null && fundBalance(savingsFundBalance) > 0;
 
+  if (onboardingStatus.status === 'REJECTED' && !holdsValue) {
+    return null;
+  }
+
   const getLines = () => {
     const lines: ReactNode[] = [];
 
