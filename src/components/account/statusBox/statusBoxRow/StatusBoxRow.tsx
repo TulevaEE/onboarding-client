@@ -1,6 +1,7 @@
 import React, { FC } from 'react';
 import { useStatusBoxEmphasis } from '../statusBoxEmphasis';
 import styles from './StatusBoxRow.module.scss';
+import { createTrackedEvent } from '../../../common/api';
 
 type Status = 'SUCCESS' | 'ERROR' | 'WARNING' | 'TODO';
 type StatusBoxIconProps = {
@@ -152,6 +153,23 @@ const outlinedAction = (children: React.ReactNode): React.ReactNode =>
     });
   });
 
+const ID_SEGMENT = /\/(\d+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?=\/|$)/gi;
+
+const routeWithoutIds = (href: string): string =>
+  new URL(href, window.location.origin).pathname.replace(ID_SEGMENT, '/:id');
+
+const trackActionClick = (event: React.MouseEvent<HTMLElement>): void => {
+  const link = (event.target as Element).closest('a');
+  if (!link) {
+    return;
+  }
+  createTrackedEvent('CLICK', {
+    path: routeWithoutIds(window.location.href),
+    target: 'statusBox.cta',
+    destination: routeWithoutIds(link.href),
+  }).catch(() => {});
+};
+
 export const StatusBoxRow: React.FunctionComponent<{
   name?: React.ReactNode;
   lines?: React.ReactNode[];
@@ -181,7 +199,13 @@ export const StatusBoxRow: React.FunctionComponent<{
           </div>
         </div>
         {showAction && children && (
-          <div className="d-flex flex-column justify-content-center text-nowrap">{action}</div>
+          <div
+            className="d-flex flex-column justify-content-center text-nowrap"
+            role="presentation"
+            onClickCapture={trackActionClick}
+          >
+            {action}
+          </div>
         )}
       </div>
     </div>
