@@ -24,6 +24,7 @@ import { Shimmer } from '../common/shimmer/Shimmer';
 import { formatAmountForCurrency } from '../common/utils';
 import { TranslationKey } from '../translations';
 import { chartColors } from '../common/forcedDark/chartColors';
+import { ignoreEventsWhileDetached } from '../common/charts/ignoreEventsWhileDetached';
 
 declare module 'chart.js' {
   interface TooltipPositionerMap {
@@ -40,6 +41,7 @@ ChartJS.register(
   Tooltip,
   Legend,
   ChartDataLabels,
+  ignoreEventsWhileDetached,
 );
 
 Tooltip.positioners.segmentCenter = function segmentCenter(elements) {
