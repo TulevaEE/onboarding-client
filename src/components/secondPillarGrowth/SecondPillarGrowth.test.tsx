@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
+import { Chart as ChartJS } from 'chart.js';
 import { createMemoryHistory } from 'history';
 import SecondPillarGrowth from './SecondPillarGrowth';
 import { SecondPillarAssets } from '../common/apiModels';
@@ -10,6 +11,7 @@ import { initializeConfiguration } from '../config/config';
 import { createDefaultStore, login, renderWrapped } from '../../test/utils';
 import { secondPillarAssetsBackend, userBackend, userConversionBackend } from '../../test/backend';
 import { secondPillarAssetsResponse } from '../../test/backend-responses';
+import { ignoreEventsWhileDetached } from '../common/charts/ignoreEventsWhileDetached';
 
 jest.mock('react-chartjs-2', () => ({
   Chart: () => <div data-testid="mock-chart" />,
@@ -64,6 +66,12 @@ describe('SecondPillarGrowth', () => {
     initializeConfiguration();
     userBackend(server);
     userConversionBackend(server);
+  });
+
+  it('keeps its chart from reacting to pointer events after the page is left', () => {
+    expect(ChartJS.registry.getPlugin(ignoreEventsWhileDetached.id)).toBe(
+      ignoreEventsWhileDetached,
+    );
   });
 
   it('shows a shimmer while data is loading', () => {
