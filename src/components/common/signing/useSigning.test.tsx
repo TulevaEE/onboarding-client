@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError } from 'axios';
 import { useSigning } from './useSigning';
 import { SigningCancelledByUser } from './signingCancelledByUser';
 
@@ -214,5 +215,46 @@ describe('useSigning with an ID card', () => {
     userEvent.click(screen.getByRole('button', { name: 'sign' }));
     expect(await screen.findByText('signing')).toBeInTheDocument();
     expect(await screen.findByText('idle')).toBeInTheDocument();
+  });
+});
+
+describe('useSigning with Smart-ID', () => {
+  const networkFailure = () => new AxiosError('Network Error', AxiosError.ERR_NETWORK);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    mockGetAuthentication.mockReturnValue({ signingMethod: 'SMART_ID' });
+    mockStartSigningWithChallengeCode.mockResolvedValue('1234');
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('keeps polling when a status poll gets no response while the user is in the Smart-ID app', async () => {
+    mockPollForSignatureStatus
+      .mockRejectedValueOnce(networkFailure())
+      .mockResolvedValueOnce({ statusCode: 'SIGNATURE', challengeCode: '1234' });
+    render(<SigningHarness />);
+
+    userEvent.click(screen.getByRole('button', { name: 'sign' }));
+
+    expect(await screen.findByText('signed')).toBeInTheDocument();
+    expect(screen.queryByText('signature.error.unknown')).not.toBeInTheDocument();
+    expect(mockPollForSignatureStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up with an error after a minute of status polls that all get no response', async () => {
+    mockPollForSignatureStatus.mockRejectedValue(networkFailure());
+    render(<SigningHarness />);
+
+    userEvent.click(screen.getByRole('button', { name: 'sign' }));
+
+    expect(
+      await screen.findByText('signature.error.unknown', {}, { timeout: 120_000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('idle')).toBeInTheDocument();
+    expect(mockPollForSignatureStatus).toHaveBeenCalledTimes(60);
   });
 });
