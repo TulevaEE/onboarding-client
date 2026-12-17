@@ -519,6 +519,8 @@ export function MillionaireCalculator() {
   const nothingLeftToDoInPillars =
     pillarItems.length > 0 && pillarItems.every((item) => item.done || !item.showButton);
   const savingsFundOnboarded = savingsFundOnboarding?.status === 'COMPLETED';
+  const canJoinSavingsFund =
+    savingsFundOnboarding !== undefined && savingsFundOnboarding.status !== 'REJECTED';
   const savingsFundInvested =
     savingsFundBalance !== null &&
     savingsFundBalance !== undefined &&
@@ -546,7 +548,7 @@ export function MillionaireCalculator() {
         };
   };
   const ctaItems: CtaItem[] =
-    nothingLeftToDoInPillars && savingsFundOnboarding
+    nothingLeftToDoInPillars && canJoinSavingsFund
       ? [
           ...pillarItems,
           {

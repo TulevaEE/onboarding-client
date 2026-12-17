@@ -25,7 +25,9 @@ const SavingsFundStatusBox: FC<SavingsFundStatusBoxProps> = ({ loading, last }) 
 
   const holdsValue = savingsFundBalance != null && fundBalance(savingsFundBalance) > 0;
 
-  if (onboardingStatus.status === 'REJECTED' && !holdsValue) {
+  const isRefused = onboardingStatus.status === 'REJECTED';
+
+  if (isRefused && !holdsValue) {
     return null;
   }
 
@@ -71,6 +73,21 @@ const SavingsFundStatusBox: FC<SavingsFundStatusBoxProps> = ({ loading, last }) 
     return lines;
   };
 
+  const getAction = () => {
+    if (isRefused) {
+      return null;
+    }
+    return onboardingStatus.status === 'COMPLETED' ? (
+      <Link to="/savings-fund/payment" className="btn btn-outline-primary">
+        <FormattedMessage id="savingsFund.status.makeDeposit.label" />
+      </Link>
+    ) : (
+      <Link to="/savings-fund/onboarding" className="btn btn-outline-primary">
+        <FormattedMessage id="savingsFund.status.startSaving.label" />
+      </Link>
+    );
+  };
+
   return (
     <div>
       <StatusBoxRow
@@ -80,15 +97,7 @@ const SavingsFundStatusBox: FC<SavingsFundStatusBoxProps> = ({ loading, last }) 
         lines={getLines()}
         last={last}
       >
-        {onboardingStatus?.status === 'COMPLETED' ? (
-          <Link to="/savings-fund/payment" className="btn btn-outline-primary">
-            <FormattedMessage id="savingsFund.status.makeDeposit.label" />
-          </Link>
-        ) : (
-          <Link to="/savings-fund/onboarding" className="btn btn-outline-primary">
-            <FormattedMessage id="savingsFund.status.startSaving.label" />
-          </Link>
-        )}
+        {getAction()}
       </StatusBoxRow>
     </div>
   );
