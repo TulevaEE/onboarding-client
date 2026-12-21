@@ -32,6 +32,7 @@ import styles from './Statement.module.scss';
 const TYPE_LABEL: Record<TransactionType, TranslationKey> = {
   CONTRIBUTION_CASH: 'savingsFund.statement.transactions.contribution',
   CONTRIBUTION_CASH_WORKPLACE: 'savingsFund.statement.transactions.contribution',
+  CONTRIBUTION: 'savingsFund.statement.transactions.transferIn',
   SUBTRACTION: 'savingsFund.statement.transactions.redemption',
   TRANSFER_IN: 'savingsFund.statement.transactions.transferIn',
   TRANSFER_OUT: 'savingsFund.statement.transactions.transferOut',

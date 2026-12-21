@@ -584,6 +584,7 @@ export interface ReceivedGift {
 export type TransactionType =
   | 'CONTRIBUTION_CASH'
   | 'CONTRIBUTION_CASH_WORKPLACE'
+  | 'CONTRIBUTION'
   | 'SUBTRACTION'
   | 'TRANSFER_IN'
   | 'TRANSFER_OUT';

@@ -46,6 +46,12 @@ export const transferIn: Transaction = {
   acquisitionCost: 420.0,
 };
 
+export const secondPillarInheritance: Transaction = {
+  ...contribution,
+  id: 'b8c9d0e1-f2a3-4567-1234-678901234567',
+  type: 'CONTRIBUTION',
+};
+
 export const inheritance: Transaction = {
   ...transferIn,
   id: 'e5f6a7b8-c9d0-1234-ef12-345678901234',
