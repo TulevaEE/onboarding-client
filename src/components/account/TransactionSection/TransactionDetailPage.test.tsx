@@ -17,6 +17,7 @@ import {
   depositFromMinorsOwnAccount,
   depositFromParent,
   inheritance,
+  secondPillarInheritance,
   transferIn,
   transferOut,
 } from './fixtures';
@@ -465,6 +466,15 @@ describe('TransactionDetailPage', () => {
 
     expect(await screen.findByText('Tuleva Täiendav Kogumisfond')).toBeInTheDocument();
     expect(valueOf('Type')).toBe(typeLabel);
+  });
+
+  it('names II and III pillar units received other than by contribution, such as an inheritance, as units received', async () => {
+    mockTransactions([secondPillarInheritance]);
+
+    initializeComponent(secondPillarInheritance.id);
+
+    expect(await screen.findByText('Tuleva World Stocks Pension Fund')).toBeInTheDocument();
+    expect(valueOf('Type')).toBe('Units received');
   });
 
   it('states what the units received cost their new owner for tax purposes', async () => {

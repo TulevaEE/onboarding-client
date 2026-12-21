@@ -18,6 +18,7 @@ import { payerOf } from './payer';
 const TYPE_LABEL: Record<TransactionType, TranslationKey> = {
   CONTRIBUTION_CASH: 'transactions.detail.type.subscription',
   CONTRIBUTION_CASH_WORKPLACE: 'transactions.detail.type.subscription',
+  CONTRIBUTION: 'transactions.detail.type.transferIn',
   SUBTRACTION: 'transactions.detail.type.redemption',
   TRANSFER_IN: 'transactions.detail.type.transferIn',
   TRANSFER_OUT: 'transactions.detail.type.transferOut',
