@@ -35,7 +35,11 @@ import { GET_USER_SUCCESS, smartIdCallbackPath } from '../login/constants';
 import { SmartIdCallbackPage } from '../login/smartId/SmartIdCallbackPage';
 import { replaceWindowLocationAssign } from '../../test/windowLocationAssign';
 import { refuseLocalStorageChangesTo } from '../../test/refuseLocalStorageChanges';
-import { cancelMobileAuthentication, resumePendingSmartIdAuthentication } from '../login/actions';
+import {
+  cancelMobileAuthentication,
+  hasAcceptedSmartIdCallback,
+  resumePendingSmartIdAuthentication,
+} from '../login/actions';
 // eslint-disable-next-line import/no-named-as-default
 import LoginPage, { loginPath } from '../login/LoginPage';
 import { ConnectPage } from './ConnectPage';
@@ -363,8 +367,7 @@ describe('When an app asks to read a person’s Tuleva data', () => {
       openTheConnectLink();
       await startTheLoginInTheSmartIdApp();
       comeBackFromTheSmartIdAppInANewTab();
-      await waitFor(() => expect(smartId.acceptedCallbacks).toBe(1));
-      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      await waitFor(() => expect(hasAcceptedSmartIdCallback()).toBe(true));
 
       cleanup();
       smartId.resolvePolling();

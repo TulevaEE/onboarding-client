@@ -12,6 +12,7 @@ import { episStatusBackend, smartIdAuthenticationBackend } from '../../../test/b
 import { getAuthentication } from '../../common/authenticationManager';
 import { anAuthenticationManager } from '../../common/authenticationManagerFixture';
 import { SmartIdCallbackPage } from './SmartIdCallbackPage';
+import { hasAcceptedSmartIdCallback } from '../actions';
 import { loginPath, smartIdCallbackPath } from '../constants';
 import { expectFullWidthCancel } from '../../../test/expectFullWidthCancel';
 import { replaceWindowLocationAssign } from '../../../test/windowLocationAssign';
@@ -422,8 +423,7 @@ describe('When the Smart-ID app returns to the browser', () => {
     const backend = smartIdAuthenticationBackend(server);
     backend.startSession();
     const firstLoad = arriveFromTheSmartIdAppWithTheCallbackMovedOutOfTheAddress();
-    await waitFor(() => expect(backend.acceptedCallbacks).toBe(1));
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await waitFor(() => expect(hasAcceptedSmartIdCallback()).toBe(true));
 
     reload(firstLoad);
     backend.resolvePolling();
