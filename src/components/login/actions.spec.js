@@ -648,6 +648,30 @@ describe('Login actions', () => {
     expect(poll.mock.calls[0][1].signal.aborted).toBe(true);
   });
 
+  it('does not log in with tokens that arrive after the smart id login was canceled', async () => {
+    state = { login: { loadingAuthentication: true } };
+    mockApi.startSmartIdLogin = jest.fn(() => Promise.resolve(aDeviceLinkStart));
+    let deliverTokens;
+    mockApi.getSmartIdTokens = jest.fn(
+      () =>
+        new Promise((resolve) => {
+          deliverTokens = resolve;
+        }),
+    );
+    await createBoundAction(actions.startSmartIdLogin)('et');
+    jest.runOnlyPendingTimers();
+
+    actions.cancelMobileAuthentication();
+    deliverTokens({ accessToken: 'token', refreshToken: 'refreshToken' });
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: MOBILE_AUTHENTICATION_SUCCESS }),
+    );
+  });
+
   it('ignores a timeout from the previous poll while a new QR code session starts', async () => {
     state = { login: { loadingAuthentication: true } };
     mockApi.startSmartIdLogin = jest.fn(() => Promise.resolve(aDeviceLinkStart));
