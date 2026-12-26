@@ -26,4 +26,21 @@ describe('CopyButton', () => {
 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copied'));
   });
+
+  test('hides the tooltip of the icon button when the keyboard moves on', () => {
+    render(
+      <IntlProvider locale="en" messages={translations.en}>
+        <CopyButton textToCopy="99812345678" />
+      </IntlProvider>,
+    );
+    const button = screen.getByRole('button', { name: 'Copy' });
+
+    userEvent.tab();
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute('aria-describedby');
+
+    userEvent.tab();
+    expect(button).not.toHaveFocus();
+    expect(button).not.toHaveAttribute('aria-describedby');
+  });
 });
