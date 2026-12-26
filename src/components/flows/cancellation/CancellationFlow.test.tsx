@@ -20,6 +20,8 @@ import { rejoin } from '../../account/ApplicationSection/fixtures';
 
 jest.mock('downloadjs');
 
+const SIGNATURE_POLL_DELAY = 1000;
+
 describe('When a user is cancelling an application', () => {
   const server = setupServer();
   let history: History;
@@ -38,7 +40,10 @@ describe('When a user is cancelling an application', () => {
     );
   }
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-  afterEach(() => server.resetHandlers());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    server.resetHandlers();
+  });
   afterAll(() => server.close());
 
   beforeEach(() => {
@@ -99,6 +104,7 @@ describe('When a user is cancelling an application', () => {
     smartIdMandateSigningBackend(server);
     expect(await screen.findByText('II pillar early withdrawal application')).toBeInTheDocument();
 
+    askForTheSignatureStatusWithoutWaiting();
     userEvent.click(screen.getByText('Sign and send mandate'));
 
     await waitFor(
@@ -117,6 +123,7 @@ describe('When a user is cancelling an application', () => {
     mandateDownloadBackend(server);
     expect(await screen.findByText('II pillar early withdrawal application')).toBeInTheDocument();
 
+    askForTheSignatureStatusWithoutWaiting();
     userEvent.click(screen.getByText('Sign and send mandate'));
 
     await waitFor(
@@ -149,6 +156,14 @@ describe('When a user is cancelling an application', () => {
       ),
     ).toBeInTheDocument();
   });
+
+  function askForTheSignatureStatusWithoutWaiting() {
+    const realSetTimeout = window.setTimeout;
+    jest
+      .spyOn(window, 'setTimeout')
+      .mockImplementation(((callback: () => void, delay?: number) =>
+        realSetTimeout(callback, delay === SIGNATURE_POLL_DELAY ? 0 : delay)) as never);
+  }
 
   function testApplication() {
     return {
