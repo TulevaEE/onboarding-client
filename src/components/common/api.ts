@@ -809,7 +809,12 @@ function getWindow(paymentType: PaymentType): Window {
   if (newWindow == null) {
     return window;
   }
-  newWindow.document.write('Loading...');
+  try {
+    newWindow.document.write('Loading...');
+  } catch {
+    newWindow.close();
+    return window;
+  }
   return newWindow;
 }
 

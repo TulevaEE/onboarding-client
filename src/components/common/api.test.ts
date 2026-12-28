@@ -1622,6 +1622,23 @@ describe('API calls', () => {
       const newWindow = window.open.mock.results[0].value;
       expect(newWindow.document.write).toHaveBeenCalledWith('Loading...');
     });
+
+    it('redirects a recurring payment in the same window when the browser blocks access to the new one', async () => {
+      const inaccessibleWindow = {
+        get document(): Document {
+          throw new DOMException('Blocked a frame', 'SecurityError');
+        },
+        location: { replace: jest.fn() },
+        close: jest.fn(),
+      };
+      window.open = jest.fn().mockReturnValue(inaccessibleWindow);
+
+      const redirect = await redirectToPayment({ ...mockPayment, type: 'RECURRING' });
+
+      expect(redirect).toEqual({ openedInNewTab: false });
+      expect(replaceSpy).toHaveBeenCalledWith(mockPaymentLink.url);
+      expect(inaccessibleWindow.close).toHaveBeenCalled();
+    });
   });
 
   describe('getSavingsFundBalance', () => {
