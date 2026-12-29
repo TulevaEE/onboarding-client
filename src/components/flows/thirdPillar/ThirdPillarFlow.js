@@ -19,7 +19,12 @@ const steps = [
   },
   {
     path: 'select-sources',
-    Component: () => <ThirdPillarSelectSources nextPath={`${flowPath}/address`} />,
+    Component: () => (
+      <ThirdPillarSelectSources
+        nextPath={`${flowPath}/address`}
+        oneOffPaymentPath="/3rd-pillar-payment"
+      />
+    ),
     title: <FormattedMessage id="thirdPillarFlow.steps.selectSources.title" />,
   },
   {

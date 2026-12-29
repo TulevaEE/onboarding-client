@@ -471,6 +471,8 @@
   "thirdPillarFlowSelectSources.insurance_info": "NB! If you save in a III pillar insurance contract, you can <a>move that money here</a>.",
   "thirdPillarFlowSelectSources.futureContributions.title": "I’ll direct only future payments to Tuleva",
   "thirdPillarFlowSelectSources.futureContributions.subtitle": "Your existing fund units will remain in your current fund and new contributions will be directed to the Tuleva III Pillar Pension Fund.",
+  "thirdPillarFlowSelectSources.oneOffPayment.link": "I only want to make a single payment",
+  "thirdPillarFlowSelectSources.oneOffPayment.explanation": "This payment goes to the Tuleva III Pillar Pension Fund. Your current fund selection and existing units stay the same.",
   "confirmThirdPillarMandate.intro": "By signing I confirm that:",
   "confirmThirdPillarMandate.contribution": "I wish to transfer my supplementary pension fund contributions to:",
   "confirmThirdPillarMandate.exchangeExistingUnits": "I wish to exchange current fund units for:",
