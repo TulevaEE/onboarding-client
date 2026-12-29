@@ -80,6 +80,7 @@ export const ThirdPillarStatusBox: React.FunctionComponent<Props> = ({
         lines={[
           <FormattedMessage id="account.status.choice.pillar.third.fundPension.active" />,
           <ActiveFundPensionDescription fundPension={activeThirdPillarFundPension} />,
+          <ThirdPillarPaymentsAmount />,
         ]}
       >
         <Link to="/3rd-pillar-payment" className="btn btn-primary">
@@ -101,6 +102,7 @@ export const ThirdPillarStatusBox: React.FunctionComponent<Props> = ({
           name={<FormattedMessage id="account.status.choice.pillar.third" />}
           lines={[
             <FormattedMessage id="account.status.choice.pillar.third.fundPensionOpeningPartialWithdrawal" />,
+            <ThirdPillarPaymentsAmount />,
           ]}
         >
           <Link to="/3rd-pillar-payment" className="btn btn-primary">
@@ -116,7 +118,10 @@ export const ThirdPillarStatusBox: React.FunctionComponent<Props> = ({
           status="SUCCESS"
           showAction={!loading}
           name={<FormattedMessage id="account.status.choice.pillar.third" />}
-          lines={[<FormattedMessage id="account.status.choice.pillar.third.fundPensionOpening" />]}
+          lines={[
+            <FormattedMessage id="account.status.choice.pillar.third.fundPensionOpening" />,
+            <ThirdPillarPaymentsAmount />,
+          ]}
         >
           <Link to="/3rd-pillar-payment" className="btn btn-primary">
             <FormattedMessage id="account.status.choice.pillar.third.success.action" />
@@ -131,7 +136,10 @@ export const ThirdPillarStatusBox: React.FunctionComponent<Props> = ({
           status="SUCCESS"
           showAction={!loading}
           name={<FormattedMessage id="account.status.choice.pillar.third" />}
-          lines={[<FormattedMessage id="account.status.choice.pillar.third.partialWithdrawal" />]}
+          lines={[
+            <FormattedMessage id="account.status.choice.pillar.third.partialWithdrawal" />,
+            <ThirdPillarPaymentsAmount />,
+          ]}
         >
           <Link to="/3rd-pillar-payment" className="btn btn-primary">
             <FormattedMessage id="account.status.choice.pillar.third.success.action" />

@@ -58,6 +58,14 @@ const getStatusBoxRow = async (type: 'SECOND' | 'THIRD' | 'MEMBER') => {
   return rows[rowIndex];
 };
 
+const expectThirdPillarContributionsShown = async () => {
+  const thirdPillarRow = await getStatusBoxRow('THIRD');
+
+  expect(await within(thirdPillarRow).findByText(/^You have contributed/)).toHaveTextContent(
+    'You have contributed 999.99 € to your III pillar this year and 100 € last year',
+  );
+};
+
 const getWithdrawalsLink = async () => screen.queryByRole('link', { name: 'Withdrawals' });
 
 describe('happy path', () => {
@@ -258,6 +266,8 @@ describe('fund pension status', () => {
     expect(await screen.findByText('October 2039')).toBeInTheDocument();
     expect(await screen.findByText('October 2033')).toBeInTheDocument();
 
+    await expectThirdPillarContributionsShown();
+
     expect(await getWithdrawalsLink()).not.toBeInTheDocument();
   });
 });
@@ -372,6 +382,8 @@ describe('pending withdrawal transactions', () => {
     ).toBeInTheDocument();
     expect(await within(thirdPillarRow).findByTestId('status-icon-success')).toBeInTheDocument();
 
+    await expectThirdPillarContributionsShown();
+
     await waitFor(async () => {
       expect(await getWithdrawalsLink()).not.toBeInTheDocument();
     });
@@ -403,6 +415,8 @@ describe('pending withdrawal transactions', () => {
       await within(thirdPillarRow).findByText('You have a pending partial withdrawal application'),
     ).toBeInTheDocument();
     expect(await within(thirdPillarRow).findByTestId('status-icon-success')).toBeInTheDocument();
+
+    await expectThirdPillarContributionsShown();
 
     await waitFor(async () => {
       expect(await getWithdrawalsLink()).not.toBeInTheDocument();
@@ -452,6 +466,8 @@ describe('pending withdrawal transactions', () => {
     ).toBeInTheDocument();
 
     expect(await within(thirdPillarRow).findByTestId('status-icon-success')).toBeInTheDocument();
+
+    await expectThirdPillarContributionsShown();
 
     await waitFor(async () => {
       expect(await getWithdrawalsLink()).not.toBeInTheDocument();
