@@ -396,6 +396,7 @@
   "account.status.choice.pillar.third.fundPension.active": "Saad regulaarseid fondipensioni väljamakseid",
   "account.status.choice.pillar.third.paymentsNoSelection.label": "Pole veel fondi valinud",
   "account.status.choice.pillar.third.paymentsNoSelection.action": "Valin fondi",
+  "account.status.choice.pillar.third.paymentsNoSelection.payment": "Teen ühekordse makse",
 
   "account.status.choice.highFee.label": "Sa kogud kõrge tasuga fondis",
   "account.status.choice.highFee.description": "Sinu fondide kaalutud keskmine tasu on üle 0.3% aastas",
@@ -497,6 +498,8 @@
   "thirdPillarFlowSelectSources.insurance_info": "NB! Kui kogud III sambasse kindlustuslepingus, saad selle raha <a>siin üle tuua</a>.",
   "thirdPillarFlowSelectSources.futureContributions.title": "Toon ainult uued maksed Tulevasse",
   "thirdPillarFlowSelectSources.futureContributions.subtitle": "Edasised III samba maksed hakkavad vastavalt valikuavaldusele laekuma Tuleva pensionifondi. Varem kogutud vara jääb edasi senisesse fondi, kus rakenduvad sinu vana fondi tasud.",
+  "thirdPillarFlowSelectSources.oneOffPayment.link": "Soovin teha ainult ühekordse makse",
+  "thirdPillarFlowSelectSources.oneOffPayment.explanation": "See makse läheb Tuleva III samba pensionifondi. Sinu senine fondivalik ja varem kogutud osakud jäävad samaks.",
 
   "confirmThirdPillarMandate.intro": "Avaldust allkirjastades kinnitan, et:",
   "confirmThirdPillarMandate.contribution": "soovin hakata tegema sissemakseid fondi:",

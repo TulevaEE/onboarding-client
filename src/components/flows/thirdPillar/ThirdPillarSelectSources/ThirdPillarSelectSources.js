@@ -12,8 +12,18 @@ import AccountStatement from '../../../account/AccountStatement';
 // TODO: don't import from 2nd pillar flow
 import TargetFundSelector from '../../secondPillar/selectSources/targetFundSelector';
 import { Shimmer } from '../../../common/shimmer/Shimmer';
+import { createTrackedEvent } from '../../../common/api';
 import { isTestMode } from '../../../common/test-mode';
+import { getCurrentPath } from '../../../account/ComparisonCalculator/utility';
 import { flowPath as insuranceTransferFlowPath } from '../../insuranceTransfer/insuranceTransferPaths';
+
+const trackOneOffPaymentClick = (destination) => {
+  createTrackedEvent('CLICK', {
+    path: getCurrentPath(),
+    target: 'thirdPillarFlowSelectSources.oneOffPayment',
+    destination,
+  }).catch(() => {});
+};
 
 export const ThirdPillarSelectSources = ({
   exchangeExistingUnits,
@@ -24,6 +34,8 @@ export const ThirdPillarSelectSources = ({
   exchangeableSourceFunds,
   onSelect,
   nextPath,
+  oneOffPaymentPath,
+  thirdPillarActive,
   loading,
 }) => {
   const isTestModeEnabled = isTestMode();
@@ -105,6 +117,17 @@ export const ThirdPillarSelectSources = ({
         )}
       </Radio>
 
+      {oneOffPaymentPath && thirdPillarActive && (
+        <div className="mt-4">
+          <Link to={oneOffPaymentPath} onClick={() => trackOneOffPaymentClick(oneOffPaymentPath)}>
+            <FormattedMessage id="thirdPillarFlowSelectSources.oneOffPayment.link" />
+          </Link>
+          <p className="m-0 mt-1 small text-body-secondary text-pretty">
+            <FormattedMessage id="thirdPillarFlowSelectSources.oneOffPayment.explanation" />
+          </p>
+        </div>
+      )}
+
       <Link to={isValid ? nextPath : '#'}>
         <button
           type="button"
@@ -129,6 +152,8 @@ ThirdPillarSelectSources.defaultProps = {
   exchangeableSourceFunds: null,
   onSelect: noop,
   nextPath: '',
+  oneOffPaymentPath: null,
+  thirdPillarActive: false,
 };
 
 ThirdPillarSelectSources.propTypes = {
@@ -140,6 +165,8 @@ ThirdPillarSelectSources.propTypes = {
   exchangeableSourceFunds: Types.arrayOf(Types.shape({})),
   onSelect: Types.func,
   nextPath: Types.string,
+  oneOffPaymentPath: Types.string,
+  thirdPillarActive: Types.bool,
 };
 
 const mapStateToProps = (state) => ({
@@ -149,6 +176,7 @@ const mapStateToProps = (state) => ({
   targetFunds: state.thirdPillar.targetFunds,
   loadingSourceFunds: state.thirdPillar.loadingSourceFunds,
   loadingTargetFunds: state.thirdPillar.loadingTargetFunds,
+  thirdPillarActive: !!state.login.user?.thirdPillarActive,
   loading: state.login.loadingUser || state.login.loadingUserConversion,
 });
 

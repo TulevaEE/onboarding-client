@@ -1,6 +1,7 @@
 import { setupServer } from 'msw/node';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { rest } from 'msw';
 import { Route } from 'react-router-dom';
 import { createMemoryHistory, History } from 'history';
 import { initializeConfiguration } from '../../config/config';
@@ -126,6 +127,88 @@ describe('3rd pillar flow', () => {
     expect(await paymentStepHeading()).toBeInTheDocument();
   }, 20_000);
 });
+
+describe('one-off payment link on the select sources step', () => {
+  const openFlow = (flowPath: string) => {
+    initializeComponent();
+    history.push(flowPath);
+  };
+
+  const sourceFundsListed = async () => {
+    await waitFor(() => expect(sourceFundName()).toBeInTheDocument());
+    expect(await yourAvailableUnitsText()).toBeInTheDocument();
+  };
+
+  const recordClicks = () => {
+    const clicks: Record<string, unknown>[] = [];
+    server.use(
+      rest.post('http://localhost/v1/t', (req, res, ctx) => {
+        const { type, data } = req.body as { type: string; data: Record<string, unknown> };
+        if (type === 'CLICK') {
+          clicks.push(data);
+        }
+        return res(ctx.json({}));
+      }),
+    );
+    return clicks;
+  };
+
+  beforeEach(() => {
+    userBackend(server, { thirdPillarActive: true });
+    userConversionBackend(
+      server,
+      {},
+      { transfersComplete: false, selectionComplete: false, paymentComplete: false },
+    );
+    pensionAccountStatementBackend(server, [mockSwedbankThirdPillarFundBalance]);
+  });
+
+  test('takes a saver whose fund selection is elsewhere to the payment page and logs the click', async () => {
+    const clicks = recordClicks();
+    openFlow('/3rd-pillar-flow');
+    await sourceFundsListed();
+    expect(oneOffPaymentExplanation()).toBeInTheDocument();
+
+    userEvent.click(oneOffPaymentLink());
+
+    expect(await paymentStepHeading()).toBeInTheDocument();
+    expect(history.location.pathname).toBe('/3rd-pillar-payment');
+    await waitFor(() =>
+      expect(clicks).toEqual([
+        expect.objectContaining({
+          target: 'thirdPillarFlowSelectSources.oneOffPayment',
+          destination: '/3rd-pillar-payment',
+        }),
+      ]),
+    );
+  });
+
+  test('is hidden from a saver without an open III pillar', async () => {
+    userBackend(server, { thirdPillarActive: false });
+    openFlow('/3rd-pillar-flow');
+    expect(await introText()).toBeInTheDocument();
+    userEvent.click(nextButton());
+    await sourceFundsListed();
+
+    expect(queryOneOffPaymentLink()).not.toBeInTheDocument();
+  });
+
+  test('is hidden in the partner flow', async () => {
+    openFlow('/partner/3rd-pillar-flow');
+    await sourceFundsListed();
+
+    expect(queryOneOffPaymentLink()).not.toBeInTheDocument();
+  });
+});
+
+const oneOffPaymentName = { name: 'I only want to make a single payment' };
+
+const oneOffPaymentLink = () => screen.getByRole('link', oneOffPaymentName);
+
+const queryOneOffPaymentLink = () => screen.queryByRole('link', oneOffPaymentName);
+
+const oneOffPaymentExplanation = () =>
+  screen.getByText(/^This payment goes to the Tuleva III Pillar Pension Fund\./);
 
 const nextButton = () =>
   screen.getByRole('button', {

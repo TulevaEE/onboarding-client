@@ -50,6 +50,9 @@ export const ThirdPillarStatusBox: React.FunctionComponent<Props> = ({
   }
 
   if (!activeFund) {
+    const heldFunds = thirdPillarFunds.filter((fund) => fund.price + fund.unavailablePrice > 0);
+    const paymentFirst = heldFunds.length > 1;
+
     return (
       <StatusBoxRow
         status="WARNING"
@@ -60,8 +63,25 @@ export const ThirdPillarStatusBox: React.FunctionComponent<Props> = ({
           <ThirdPillarPaymentsAmount />,
         ]}
       >
-        <Link to="/3rd-pillar-flow" className="btn btn-primary">
-          <FormattedMessage id="account.status.choice.pillar.third.paymentsNoSelection.action" />
+        <Link
+          to={paymentFirst ? '/3rd-pillar-payment' : '/3rd-pillar-flow'}
+          className="btn btn-primary"
+        >
+          {paymentFirst ? (
+            <FormattedMessage id="account.status.choice.pillar.third.success.action" />
+          ) : (
+            <FormattedMessage id="account.status.choice.pillar.third.paymentsNoSelection.action" />
+          )}
+        </Link>
+        <Link
+          to={paymentFirst ? '/3rd-pillar-flow' : '/3rd-pillar-payment'}
+          className="mt-2 small text-center align-self-center"
+        >
+          {paymentFirst ? (
+            <FormattedMessage id="account.status.choice.pillar.third.paymentsNoSelection.action" />
+          ) : (
+            <FormattedMessage id="account.status.choice.pillar.third.paymentsNoSelection.payment" />
+          )}
         </Link>
       </StatusBoxRow>
     );
