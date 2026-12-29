@@ -396,6 +396,7 @@
   "account.status.choice.pillar.third.fundPension.active": "Saad regulaarseid fondipensioni väljamakseid",
   "account.status.choice.pillar.third.paymentsNoSelection.label": "Pole veel fondi valinud",
   "account.status.choice.pillar.third.paymentsNoSelection.action": "Valin fondi",
+  "account.status.choice.pillar.third.paymentsNoSelection.payment": "Teen ühekordse makse",
 
   "account.status.choice.highFee.label": "Sa kogud kõrge tasuga fondis",
   "account.status.choice.highFee.description": "Sinu fondide kaalutud keskmine tasu on üle 0.3% aastas",

@@ -380,6 +380,7 @@
   "account.status.choice.pillar.third.fundPension.active": "You are receiving regular fund pension payments",
   "account.status.choice.pillar.third.paymentsNoSelection.label": "You haven’t chosen a fund yet",
   "account.status.choice.pillar.third.paymentsNoSelection.action": "Choose fund",
+  "account.status.choice.pillar.third.paymentsNoSelection.payment": "Make a single payment",
   "account.status.choice.highFee.label": "You’re in a high cost fund",
   "account.status.choice.highFee.description": "Your portfolio weighted average cost is above 0.3% per year",
   "account.status.choice.highFee.comment": "You’re paying {currentFeesEuro} per year in fees. In Tuleva, you would pay {tulevaFeesEuro} per year",

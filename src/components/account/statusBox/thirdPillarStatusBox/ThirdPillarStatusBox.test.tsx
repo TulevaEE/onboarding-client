@@ -35,6 +35,33 @@ describe('ThirdPillarStatusBox', () => {
     expect(component).toMatchSnapshot();
   });
 
+  const actionPaths = () => component.find('Link').map((link) => link.prop('to'));
+
+  it('asks to choose a fund first, with a payment link, when all units are in one fund', () => {
+    component.setProps({ thirdPillarFunds: [{ ...activeThirdPillar, activeFund: false }] });
+    expect(actionPaths()).toEqual(['/3rd-pillar-flow', '/3rd-pillar-payment']);
+  });
+
+  it('offers the payment first when no fund is chosen and units are in several funds', () => {
+    component.setProps({
+      thirdPillarFunds: [
+        { ...activeThirdPillar, activeFund: false },
+        { ...highFeeThirdPillar, activeFund: false },
+      ],
+    });
+    expect(actionPaths()).toEqual(['/3rd-pillar-payment', '/3rd-pillar-flow']);
+  });
+
+  it('does not count a fund without units as one of several funds', () => {
+    component.setProps({
+      thirdPillarFunds: [
+        { ...activeThirdPillar, activeFund: false },
+        { ...highFeeThirdPillar, activeFund: false, price: 0, unavailablePrice: 0 },
+      ],
+    });
+    expect(actionPaths()).toEqual(['/3rd-pillar-flow', '/3rd-pillar-payment']);
+  });
+
   it('does not show action when still loading', () => {
     component.setProps({ loading: true });
     expect(component.find(StatusBoxRow).prop('showAction')).toBeFalsy();
