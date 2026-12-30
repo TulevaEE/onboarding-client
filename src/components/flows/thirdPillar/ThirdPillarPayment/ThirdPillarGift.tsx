@@ -9,7 +9,7 @@ import { usePageTitle } from '../../../common/usePageTitle';
 import { PaymentAmountInput } from './PaymentAmountInput';
 import { OtherBankPaymentDetails } from './paymentDetails/OtherBankPaymentDetails';
 import { isValidPersonalCode } from '../../../common/personalCode';
-import { BankKey, paymentChannelFor } from './types';
+import { BankKey, exceedsPaymentLinkLimit, paymentChannelFor } from './types';
 import { PaymentBankButtons } from './PaymentBankButtons';
 
 export const ThirdPillarGift: React.FunctionComponent = () => {
@@ -21,6 +21,10 @@ export const ThirdPillarGift: React.FunctionComponent = () => {
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [paymentBank, setPaymentBank] = useState<BankKey | 'other' | null>(null);
   const [error, setError] = useState<boolean>(false);
+
+  const mustPayByBankTransfer =
+    isValidPersonalCode(paymentPersonalCode) && exceedsPaymentLinkLimit(paymentAmount);
+  const paysByBankTransfer = paymentBank === 'other' || mustPayByBankTransfer;
 
   const isSubmitDisabled = () =>
     !paymentPersonalCode ||
@@ -98,30 +102,33 @@ export const ThirdPillarGift: React.FunctionComponent = () => {
           className="mb-2 fw-bold"
         />
       </div>
-      <p className="mt-4 mb-2 fw-bold">
-        <FormattedMessage id="thirdPillarPayment.singlePaymentBank" />
-      </p>
-      <PaymentBankButtons paymentBank={paymentBank} setPaymentBank={setPaymentBank} />
-      {paymentBank === 'other' &&
-        paymentPersonalCode &&
-        isValidPersonalCode(paymentPersonalCode) && (
-          <>
-            <OtherBankPaymentDetails
-              personalCode={paymentPersonalCode}
-              amount={paymentAmount}
-              paymentType="SINGLE"
-            />
-            <div className="mt-5 d-flex gap-2 align-items-center">
-              <span>
-                <FormattedMessage id="thirdPillarPayment.paymentQuestion" />
-              </span>
-              <Link className="icon-link" to="/account">
-                <FormattedMessage id="thirdPillarPayment.backToAccountPage" />
-              </Link>
-            </div>
-          </>
-        )}
-      {paymentBank !== 'other' && (
+      {!mustPayByBankTransfer && (
+        <>
+          <p className="mt-4 mb-2 fw-bold">
+            <FormattedMessage id="thirdPillarPayment.singlePaymentBank" />
+          </p>
+          <PaymentBankButtons paymentBank={paymentBank} setPaymentBank={setPaymentBank} />
+        </>
+      )}
+      {paysByBankTransfer && paymentPersonalCode && isValidPersonalCode(paymentPersonalCode) && (
+        <>
+          <OtherBankPaymentDetails
+            personalCode={paymentPersonalCode}
+            amount={paymentAmount}
+            paymentType="SINGLE"
+            titleId={mustPayByBankTransfer ? 'savingsFund.payment.manualTransfer.title' : undefined}
+          />
+          <div className="mt-5 d-flex gap-2 align-items-center">
+            <span>
+              <FormattedMessage id="thirdPillarPayment.paymentQuestion" />
+            </span>
+            <Link className="icon-link" to="/account">
+              <FormattedMessage id="thirdPillarPayment.backToAccountPage" />
+            </Link>
+          </div>
+        </>
+      )}
+      {!paysByBankTransfer && (
         <>
           <div className="mt-5 d-flex flex-column">
             <div className="me-auto">

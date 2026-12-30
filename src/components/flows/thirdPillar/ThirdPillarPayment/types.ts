@@ -62,5 +62,10 @@ const PAYMENT_CHANNEL_BY_BANK: Record<BankKey, PaymentChannel> = {
   n26: 'N26',
 };
 
+const MONTONIO_MAX_AMOUNT = 14999.99;
+
+export const exceedsPaymentLinkLimit = (amount: string): boolean =>
+  Number(amount.replace(',', '.')) > MONTONIO_MAX_AMOUNT;
+
 export const paymentChannelFor = (bank: BankKey | 'other' | null): PaymentChannel | undefined =>
   bank && bank !== 'other' ? PAYMENT_CHANNEL_BY_BANK[bank] : undefined;

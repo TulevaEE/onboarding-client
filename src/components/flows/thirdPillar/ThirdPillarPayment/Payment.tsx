@@ -11,6 +11,7 @@ import { useMe } from '../../../common/apiHooks';
 import {
   AvailablePaymentType,
   BankKey,
+  exceedsPaymentLinkLimit,
   paymentChannelFor,
   standingOrderDetailsAreTypedIn,
 } from './types';
@@ -55,6 +56,8 @@ export const Payment: React.FunctionComponent = () => {
   if (!user) {
     return null;
   }
+
+  const paysByBankTransfer = paymentType === 'SINGLE' && exceedsPaymentLinkLimit(paymentAmount);
 
   const isSubmitDisabled = () =>
     !user.personalCode ||
@@ -148,16 +151,20 @@ export const Payment: React.FunctionComponent = () => {
           />
         ) : (
           <>
-            <p className="mt-5 mb-2 fw-bold">
-              {paymentType === 'SINGLE' && (
-                <FormattedMessage id="thirdPillarPayment.singlePaymentBank" />
-              )}
-              {paymentType === 'RECURRING' && (
-                <FormattedMessage id="thirdPillarPayment.recurringPaymentBank" />
-              )}
-            </p>
+            {!paysByBankTransfer && (
+              <>
+                <p className="mt-5 mb-2 fw-bold">
+                  {paymentType === 'SINGLE' && (
+                    <FormattedMessage id="thirdPillarPayment.singlePaymentBank" />
+                  )}
+                  {paymentType === 'RECURRING' && (
+                    <FormattedMessage id="thirdPillarPayment.recurringPaymentBank" />
+                  )}
+                </p>
 
-            <PaymentBankButtons paymentBank={paymentBank} setPaymentBank={setPaymentBank} />
+                <PaymentBankButtons paymentBank={paymentBank} setPaymentBank={setPaymentBank} />
+              </>
+            )}
 
             <div className="payment-details-container mt-5">
               {paymentType === 'RECURRING' && paymentBank && (
@@ -167,15 +174,18 @@ export const Payment: React.FunctionComponent = () => {
                   personalCode={user.personalCode}
                 />
               )}
-              {paymentType === 'SINGLE' && paymentBank === 'other' && (
+              {paymentType === 'SINGLE' && (paymentBank === 'other' || paysByBankTransfer) && (
                 <OtherBankPaymentDetails
                   personalCode={user.personalCode}
                   amount={paymentAmount}
                   paymentType="SINGLE"
+                  titleId={
+                    paysByBankTransfer ? 'savingsFund.payment.manualTransfer.title' : undefined
+                  }
                 />
               )}
               <PaymentSubmitSection
-                paymentBank={paymentBank}
+                paymentBank={paysByBankTransfer ? 'other' : paymentBank}
                 paymentType={paymentType}
                 handleSubmit={handleSubmit}
                 disabled={isSubmitDisabled()}

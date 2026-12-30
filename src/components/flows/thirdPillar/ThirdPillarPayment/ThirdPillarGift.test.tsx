@@ -87,6 +87,25 @@ describe('When a user is making a third pillar gift', () => {
     expect(windowLocation).toHaveBeenCalledTimes(1);
   });
 
+  test('sees the bank transfer details instead of the banks when the gift is over the payment link limit', async () => {
+    userEvent.type(await personalCodeInput(), '49001011238');
+    userEvent.type(await amountInput(), '15000');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Make a deposit via bank transfer' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('EE362200221067235244')).toBeInTheDocument();
+    expect(screen.queryByLabelText('SEB')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start payment' })).not.toBeInTheDocument();
+  });
+
+  test('keeps showing the banks over the payment link limit until the recipient is known', async () => {
+    userEvent.type(await amountInput(), '15000');
+
+    expect(await screen.findByLabelText('SEB')).toBeInTheDocument();
+    expect(await makePaymentButton()).toBeDisabled();
+  });
+
   test.each([
     ['Wise', 'WISE'],
     ['Citadele', 'CITADELE'],
