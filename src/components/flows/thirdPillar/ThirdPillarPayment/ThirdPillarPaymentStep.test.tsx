@@ -99,13 +99,13 @@ describe('When a user is making a third pillar payment', () => {
     userEvent.click(await screen.findByLabelText('SEB'));
     const amount = await amountInput();
     userEvent.clear(amount);
-    userEvent.type(amount, '15000');
+    userEvent.type(amount, '15000,50');
 
     expect(
       await screen.findByRole('heading', { name: 'Make a deposit via bank transfer' }),
     ).toBeInTheDocument();
     expect(screen.getByText('EE362200221067235244')).toBeInTheDocument();
-    expect(screen.getByText('15000.00 EUR')).toBeInTheDocument();
+    expect(screen.getByText('15000.50 EUR')).toBeInTheDocument();
     expect(await confirmDoneLink()).toBeInTheDocument();
     expect(screen.queryByLabelText('SEB')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start payment' })).not.toBeInTheDocument();
