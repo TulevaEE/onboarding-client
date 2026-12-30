@@ -95,6 +95,31 @@ describe('When a user is making a third pillar payment', () => {
     expect(windowLocation).toHaveBeenCalledTimes(1);
   });
 
+  test('sees the bank transfer details instead of the banks when the amount is over the payment link limit', async () => {
+    userEvent.click(await screen.findByLabelText('SEB'));
+    const amount = await amountInput();
+    userEvent.clear(amount);
+    userEvent.type(amount, '15000');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Make a deposit via bank transfer' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('EE362200221067235244')).toBeInTheDocument();
+    expect(screen.getByText('15000.00 EUR')).toBeInTheDocument();
+    expect(await confirmDoneLink()).toBeInTheDocument();
+    expect(screen.queryByLabelText('SEB')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start payment' })).not.toBeInTheDocument();
+  });
+
+  test('can still start a payment at the payment link limit', async () => {
+    const amount = await amountInput();
+    userEvent.clear(amount);
+    userEvent.type(amount, '14999,99');
+    userEvent.click(await lhvButton());
+
+    expect(await makePaymentButton()).toBeEnabled();
+  });
+
   test.each([
     ['Wise', 'WISE'],
     ['Citadele', 'CITADELE'],
@@ -414,6 +439,7 @@ describe('When a user is making a third pillar payment', () => {
 
   test('can confirm the payment after seeing the other bank payment details', async () => {
     const amount = await amountInput();
+    userEvent.clear(amount);
     userEvent.type(amount, '34');
     const paymentInfo = await paymentInfoButton();
     userEvent.click(paymentInfo);
@@ -438,6 +464,7 @@ describe('When a user is making a third pillar payment', () => {
     const amount = await amountInput();
     const lhvBank = await lhvButton();
     userEvent.click(recurringPayment);
+    userEvent.clear(amount);
     userEvent.type(amount, '34');
     userEvent.click(lhvBank);
     expect(queryMakePaymentButton()).not.toBeInTheDocument();
