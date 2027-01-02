@@ -1,3 +1,4 @@
+import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,7 +12,7 @@ import {
 import LoggedInApp from '../LoggedInApp';
 import { createDefaultStore, login, renderWrapped } from '../../test/utils';
 import { initializeConfiguration } from '../config/config';
-import { mockUser } from '../../test/backend-responses';
+import { capitalRowsResponse, mockUser } from '../../test/backend-responses';
 import { isInsidePii } from '../tracking/piiMarkup';
 import { watchFormattedAmounts } from '../../test/piiAmounts';
 import {
@@ -71,6 +72,28 @@ describe('member capital listings with no listings', () => {
 
     expect(await screen.findByLabelText(/At what price are you selling\?/i)).toBeInTheDocument();
     expect(formattedAmounts.amountsShownOutsidePii()).toStrictEqual([]);
+  });
+
+  test('offers nothing to sell until the member capital has loaded, then all of it', async () => {
+    let release: () => void = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      rest.get('http://localhost/v1/me/capital', async (req, res, ctx) => {
+        await released;
+        return res(ctx.json(capitalRowsResponse));
+      }),
+    );
+
+    userEvent.click(await screen.findByText(/Add listing/i));
+    userEvent.click(await screen.findByRole('button', { name: 'Selling' }));
+    expect(screen.getByRole('slider')).toHaveAttribute('max', '0');
+
+    release();
+
+    await waitFor(() => expect(screen.getByRole('slider')).toHaveAttribute('max', '877.78'));
+    expect(screen.getByText('877.78 €')).toBeInTheDocument();
   });
 
   test('shows empty listings screen, allows to create listing', async () => {
