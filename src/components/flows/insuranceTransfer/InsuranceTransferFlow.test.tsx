@@ -562,6 +562,7 @@ describe('III pillar insurance contract transfer', () => {
     });
 
     test('puts the chosen end date into the request it copies', async () => {
+      itIsBeforeNovember2027();
       openFlow('/3rd-pillar-insurance/request?insurer=SEB');
 
       chooseEndDate(await screen.findByLabelText('When should the contract end?'), '2027-11-01');
@@ -725,6 +726,7 @@ describe('III pillar insurance contract transfer', () => {
     });
 
     test('keeps the chosen end date in the request when the steps are shown again after the insurer opens', async () => {
+      itIsBeforeNovember2027();
       openFlow('/3rd-pillar-insurance/request?insurer=SEB');
       chooseEndDate(await screen.findByLabelText('When should the contract end?'), '2027-11-01');
 
@@ -1004,6 +1006,7 @@ describe('III pillar insurance contract transfer on the insurer’s own form', (
   });
 
   test('sums up the Ergo request in Estonian in the first person once the form is filled in: when it ends which contract, as two bold facts kept apart by words, the fund and pension account the money goes to, and how the signed request reaches the insurer', async () => {
+    itIsBeforeNovember2027();
     openFlow('/3rd-pillar-insurance/request?insurer=ERGO', 'et');
     userEvent.type(await screen.findByLabelText('Lepingu number'), '12345678');
     chooseEndDate(screen.getByLabelText('Millal leping lõpetada?'), '2027-11-01');
@@ -1133,6 +1136,7 @@ describe('III pillar insurance contract transfer on the insurer’s own form', (
   });
 
   test('sends the chosen end date with the request', async () => {
+    itIsBeforeNovember2027();
     const forms = insuranceTransferFormBackend();
     openFlow('/3rd-pillar-insurance/request?insurer=COMPENSA');
     await yourDetails();
@@ -1913,6 +1917,10 @@ function pensionAccountOpenedAfterAsks(asksBeforeOpened: number) {
 }
 
 const pensionAccountOpenedWhenAskedNext = () => pensionAccountOpenedAfterAsks(0);
+
+function itIsBeforeNovember2027() {
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-15T12:00:00Z'));
+}
 
 function itIsLateEveningInUtc() {
   const lateEveningInUtc = moment.utc().startOf('day').hours(22).minutes(30);

@@ -82,8 +82,8 @@ describe('withdrawals flow before early retirement age', () => {
       age: 25,
       hasReachedEarlyRetirementAge: false,
       canWithdrawThirdPillarWithReducedTax: false,
-      canWithdrawThirdPillarWithReducedTaxFrom: '2061-06-01',
-      earlyRetirementDate: '2061-06-01',
+      canWithdrawThirdPillarWithReducedTaxFrom: moment().add(35, 'years').format('YYYY-MM-DD'),
+      earlyRetirementDate: moment().add(35, 'years').format('YYYY-MM-DD'),
       recommendedDurationYears: 55,
       arrestsOrBankruptciesPresent: false,
     });
@@ -144,8 +144,8 @@ describe('withdrawals flow before early retirement age', () => {
       age: 25,
       hasReachedEarlyRetirementAge: false,
       canWithdrawThirdPillarWithReducedTax: false,
-      canWithdrawThirdPillarWithReducedTaxFrom: '2061-06-01',
-      earlyRetirementDate: '2061-06-01',
+      canWithdrawThirdPillarWithReducedTaxFrom: moment().add(35, 'years').format('YYYY-MM-DD'),
+      earlyRetirementDate: moment().add(35, 'years').format('YYYY-MM-DD'),
       recommendedDurationYears: 20 + (60 - 25),
       arrestsOrBankruptciesPresent: false,
     });
@@ -237,8 +237,8 @@ describe('withdrawals flow before early retirement age', () => {
       age: 25,
       hasReachedEarlyRetirementAge: false,
       canWithdrawThirdPillarWithReducedTax: false,
-      canWithdrawThirdPillarWithReducedTaxFrom: '2061-06-01',
-      earlyRetirementDate: '2061-06-01',
+      canWithdrawThirdPillarWithReducedTaxFrom: moment().add(35, 'years').format('YYYY-MM-DD'),
+      earlyRetirementDate: moment().add(35, 'years').format('YYYY-MM-DD'),
       recommendedDurationYears: 20 + (60 - 25),
       arrestsOrBankruptciesPresent: false,
     });
