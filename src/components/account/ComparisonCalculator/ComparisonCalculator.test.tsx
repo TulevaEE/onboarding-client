@@ -1184,7 +1184,7 @@ const returnsData4YearsAgo: ReturnsResponse = {
   ],
 };
 const returnsData2ndPillarIndexNegative: ReturnsResponse = {
-  from: '2018-06-06',
+  from: moment().subtract(8, 'years').format('YYYY-MM-DD'),
   to: moment().format('YYYY-MM-DD'),
   returns: [
     {
@@ -1207,7 +1207,7 @@ const returnsData2ndPillarIndexNegative: ReturnsResponse = {
 };
 
 const returnsData2ndPillarIndexAbsoluteNegative: ReturnsResponse = {
-  from: '2018-06-06',
+  from: moment().subtract(8, 'years').format('YYYY-MM-DD'),
   to: moment().format('YYYY-MM-DD'),
   returns: [
     {
@@ -1296,7 +1296,7 @@ const returnsData2ndPillarOneAndHalfPercentBelowIndex: ReturnsResponse = {
   ],
 };
 const returnsData3rdPillarIndexNegative: ReturnsResponse = {
-  from: '2018-06-06',
+  from: moment().subtract(8, 'years').format('YYYY-MM-DD'),
   to: moment().format('YYYY-MM-DD'),
   returns: [
     {
