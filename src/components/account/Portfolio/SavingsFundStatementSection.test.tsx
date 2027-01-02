@@ -20,7 +20,8 @@ jest.mock('downloadjs');
 // language the CSV is actually written in.
 jest.unmock('react-intl');
 
-const today = moment().format('YYYY-MM-DD');
+// The fixtures' last year is 2025.
+const today = '2026-10-15';
 
 const allTime: Portfolio = {
   from: '2020-01-01',
@@ -225,10 +226,14 @@ function initializeComponent(language: 'en' | 'et' = 'en') {
 }
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  jest.restoreAllMocks();
+});
 afterAll(() => server.close());
 
 beforeEach(() => {
+  jest.spyOn(Date, 'now').mockReturnValue(Date.parse(`${today}T12:00:00Z`));
   initializeConfiguration();
   jest.clearAllMocks();
   portfolioBackend();
